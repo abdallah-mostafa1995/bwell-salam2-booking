@@ -38,6 +38,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 .p-new{background:var(--warnbg);color:var(--warn)}.p-ok{background:var(--okbg);color:var(--ok)}.p-no{background:var(--badbg);color:var(--bad)}
 .ld{text-align:center;color:var(--muted);padding:30px}
 .note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.rfbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:2px solid var(--yel);padding:10px 12px;box-shadow:0 4px 12px -6px rgba(185,147,0,.5)}
+.rfbtn{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(180deg,#FCDE55,var(--yel));color:#2b2b2b;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 4px 0 var(--pri2),0 8px 14px -6px rgba(185,147,0,.4)}
+.rfbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 0 var(--pri2)}
+.rfnote{background:#FFF3D6;border:1.5px solid #E6B800;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;color:#7a5c00;text-align:center;margin-top:9px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--yel);border-color:var(--pri2);color:#2b2b2b}
@@ -48,11 +52,22 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 </head>
 <body>
 <header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
+<div class="rfbar">
+  <button class="rfbtn" onclick="location.reload()">🔄 حدّث الصفحة</button>
+  <div class="rfnote">⚠️ مهم: قبل ما تحجز أو تتابع دورك — اضغط «🔄 حدّث الصفحة» الأول عشان تشوف آخر المواعيد والدكاترة المتاحين النهارده.</div>
+</div>
 <div class="wrap">
   <div class="card" style="border:2px solid var(--yel)"><h2>📍 تابع حالة حجزك</h2><p class="meta">اكتب رقم تليفونك اللي حجزت بيه — وهتشوف دورك وحالة الدكتور (بيتحدّث تلقائي).</p>
     <input id="tP" inputmode="tel" class="ltr" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;margin-top:8px">
     <button class="btn out" id="tGo">شوف حالة الحجز</button><div id="tOut"></div></div>
   <div id="main" class="card"><div class="ld">جاري التحميل…</div></div>
+</div>
+<div style="max-width:520px;margin:14px auto 26px;padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:center">
+  <img src="img/easylife.png" alt="EasyLife Tec" style="height:56px;width:auto;object-fit:contain;flex:none">
+  <div style="font-size:13px;color:#667;text-align:right;line-height:1.5">
+    <b style="color:#1b5e9c;display:block;font-size:15px">EasyLife Tec</b>
+    محتاج سيستم لشغلك أيًا كان نوعه؟ كلّمنا على <a href="tel:01112320647" dir="ltr" style="color:#1b5e9c;font-weight:bold;white-space:nowrap">01112320647</a>
+  </div>
 </div>
 <script>
 (function(){
@@ -135,6 +150,7 @@ function draw(){
       return '<div class="opt'+(x.d===PICK.date?' on':'')+'" data-dt="'+x.d+'"><b>'+dl(x.d)+'</b>'+(x.t?'<small>'+tl(x.t)+'</small>':'')+'</div>'; }).join('')+'</div>'
       : '<p class="meta">مفيش أيام متاحة دلوقتي — كلّم العيادة.</p>');
     h+='<label class="l">الاسم بالكامل</label><input id="fN" autocomplete="name">'+
+       '<div id="fNsug" style="margin:3px 0 2px;display:none"></div>'+
        '<label class="l">رقم التليفون</label><input id="fP" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
        '<label class="l">ملاحظة (اختياري)</label><input id="fO" placeholder="مثلًا: متابعة بعد عملية">'+
        '<div class="err" id="fE"></div><button class="btn" id="fGo">ابعت طلب الحجز</button>'+
@@ -145,6 +161,13 @@ function draw(){
   $('main').innerHTML=h;
   ['fN','fP','fO','drQ'].forEach(function(k){ if($(k) && keep[k]) $(k).value=keep[k]; });
   try{ if($('fP') && !$('fP').value) $('fP').value=localStorage.getItem('obph')||''; }catch(e){}
+  (function(){ var fp=$('fP'), fn=$('fN'), sug=$('fNsug'); if(!fp||!fn||!sug) return;
+    var look=function(){ var ph=fp.value.replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x);}).replace(/\D/g,'');
+      if(ph.length!==11){ sug.style.display='none'; return; }
+      call({a:'obname',phone:ph},function(d){ if(d&&d.ok&&d.name){ sug.style.display=''; sug.innerHTML='<span class="meta">آخر اسم اتسجّل بالرقم ده: </span><b>'+esc(d.name)+'</b> <a href="#" id="fNuse" style="color:#1b5e9c;font-weight:bold">استخدمه</a>'; var u=$('fNuse'); if(u) u.onclick=function(ev){ ev.preventDefault(); fn.value=d.name; sug.style.display='none'; }; } else { sug.style.display='none'; } }); };
+    fp.addEventListener('blur',look); fp.addEventListener('input',function(){ clearTimeout(fp.__nt); fp.__nt=setTimeout(look,500); });
+    if(fp.value) look();
+  })();
   var dq=$('drQ'); if(dq){ dq.oninput=function(){ PICK.q=this.value; var p=this.selectionStart; draw(); var n=$('drQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }; }
   [].forEach.call(document.querySelectorAll('[data-sp]'),function(e){ e.onclick=function(){ PICK.spec=e.getAttribute('data-sp'); draw(); }; });
   [].forEach.call(document.querySelectorAll('[data-dr]'),function(e){ e.onclick=function(){ PICK.dr=e.getAttribute('data-dr'); PICK.svc=''; PICK.date=''; PICK._scroll=1; draw(); }; });
@@ -209,7 +232,7 @@ function track(silent){
     }
     /* تحديث تلقائي كل ١٥ ثانية طول ما فيه رقم — عشان حالة الدور والدكتور تبان صح لحظيًا */
     if(TRK_TIMER) clearTimeout(TRK_TIMER);
-    TRK_TIMER=setTimeout(function(){ track(1); }, 15000);
+    TRK_TIMER=setTimeout(function(){ track(1); }, 7000);
   });
 }
 /* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
@@ -277,7 +300,7 @@ $('tGo').onclick=function(){ track(); };
 /* لو فيه رقم محفوظ، نعرض حالته ونحدّث تلقائي على طول */
 try{ if($('tP').value && $('tP').value.replace(/\D/g,'').length>=10) setTimeout(function(){ track(1); },1200); }catch(e){}
 /* رد العيادة بيظهر لوحده: بنعيد السؤال كل ٣٠ ثانية طول ما الصفحة مفتوحة وفيه رقم متكتب */
-setInterval(function(){ if(!document.hidden && $('tP') && $('tP').value.replace(/\D/g,'') && $('tOut') && $('tOut').innerHTML) track(1); },30000);
+setInterval(function(){ if(!document.hidden && $('tP') && $('tP').value.replace(/\D/g,'') && $('tOut') && $('tOut').innerHTML) track(1); },12000);
 })();
 </script>
 </body>
