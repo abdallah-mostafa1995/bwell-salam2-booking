@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3CD33">
+<title>احجز ميعادك</title>
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Ar;src:url(ar-r.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Ar;src:url(ar-b.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--bg:#E4DFD2;--card:#fff;--ink:#2b2b2b;--muted:#7a7262;--line:#D8D1C0;--pri:#E6B800;--pri2:#C9A520;--soft:#F3EFE6;--ok:#2E9E6A;--okbg:#E4F3EB;--warn:#A86A0B;--warnbg:#FBEFD6;--bad:#C0392B;--badbg:#F8E6E0;--yel:#F3CD33}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:Ar,'Segoe UI',Tahoma,Arial,sans-serif;font-size:15.5px;line-height:1.65;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.hide{display:none!important}
+header{background:linear-gradient(135deg,#E6B800,var(--yel));color:#2b2b2b;padding:calc(18px + env(safe-area-inset-top)) 18px 22px;text-align:center;box-shadow:0 6px 18px -8px rgba(230,184,0,.6)}
+header img{width:54px;height:54px;border-radius:14px;background:#fff;padding:4px;margin-bottom:6px}
+header h1{font-size:20px}header p{opacity:.82;font-size:13.5px;color:#5a4a0e}
+.wrap{max-width:520px;margin:-12px auto 0;padding:0 14px 30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 3px 14px rgba(31,51,64,.06)}
+.card h2{font-size:16px;margin-bottom:10px}
+label.l{display:block;font-weight:700;font-size:13.5px;color:var(--muted);margin:10px 0 5px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.opt{border:1.5px solid var(--line);border-radius:13px;padding:9px 10px;background:#fff;cursor:pointer;text-align:center}
+.opt b{display:block;font-size:14.5px}.opt small{color:var(--muted);font-size:12px}
+.opt.on{border-color:var(--yel);background:var(--soft);box-shadow:0 0 0 2px var(--yel) inset}
+.btn{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(180deg,#FCDE55,var(--yel));color:#2b2b2b;font-weight:800;font-size:16px;cursor:pointer;margin-top:14px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 5px 0 var(--pri2),0 10px 16px -6px rgba(185,147,0,.4);transition:transform .06s,box-shadow .06s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 2px 0 var(--pri2),0 5px 10px -6px rgba(185,147,0,.4)}
+.btn:disabled{opacity:.5}.btn.out{background:#fff;color:var(--ink);border:0;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 0 #cfc7b4,0 8px 14px -6px rgba(0,0,0,.18)}.btn.out:active{transform:translateY(3px);box-shadow:0 2px 0 #cfc7b4}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.meta{color:var(--muted);font-size:13px}
+.done{text-align:center;padding:24px 16px}.done .ic{font-size:46px}
+.tr{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.tr:last-child{border:0}
+.pill{border-radius:99px;padding:2px 11px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.p-new{background:var(--warnbg);color:var(--warn)}.p-ok{background:var(--okbg);color:var(--ok)}.p-no{background:var(--badbg);color:var(--bad)}
+.ld{text-align:center;color:var(--muted);padding:30px}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--yel);border-color:var(--pri2);color:#2b2b2b}
+.search{margin-top:6px}
+.tdy{color:var(--ok);font-weight:800;display:block;margin-top:3px}
+.na{text-align:center;padding:22px 14px}.na .ic{font-size:40px}.na b{display:block;font-size:17px;margin:6px 0}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
+<div class="wrap">
+  <div class="card" style="border:2px solid var(--yel)"><h2>📍 تابع حالة حجزك</h2><p class="meta">اكتب رقم تليفونك اللي حجزت بيه — وهتشوف دورك وحالة الدكتور (بيتحدّث تلقائي).</p>
+    <input id="tP" inputmode="tel" class="ltr" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;margin-top:8px">
+    <button class="btn out" id="tGo">شوف حالة الحجز</button><div id="tOut"></div></div>
+  <div id="main" class="card"><div class="ld">جاري التحميل…</div></div>
+</div>
+<script>
+(function(){
+var S_DEFAULT='AKfycbyqgDqa0Tdst4q799z5PlBEiW480EIc_0LUOZxdqRvKyeZfH2enWQIdv2FaArH5ZKmilg';
+var qs=location.search.match(/[?&]s=([A-Za-z0-9_-]{20,})/), S=qs?qs[1]:S_DEFAULT;
+var EXEC=S? 'https://script.google.com/macros/s/'+S+'/exec' : '';
+var $=function(id){ return document.getElementById(id); };
+var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'], MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var ERR={off:'الحجز الأونلاين مقفول دلوقتي',name:'اكتب الاسم بالكامل',phone:'رقم التليفون لازم ١١ رقم ويبدأ بـ 01',dr:'اختار الدكتور',date:'اختار يوم من الأيام المتاحة',
+  svc:'اختار الخدمة',many:'عملت طلبات كتير — كلّم العيادة',dup:'إنت حاجز في اليوم ده قبل كده — استنى رد العيادة',busy:'جرّب تاني بعد شوية',net:'مفيش نت أو الصفحة مش بترد — جرّب تاني',
+  closed:'الحجز الأونلاين مقفول دلوقتي'};
+/* ليه الحجز مقفول دلوقتي — رسالة للمريض */
+function whyText(d){
+  var f=d&&d.from, t=d&&d.to;
+  switch(d&&d.why){
+    case 'off': return 'الحجز الأونلاين مقفول دلوقتي.';
+    case 'offline': return 'الحجز الأونلاين مش متاح دلوقتي (العيادة مش متصلة بالنت) — احجز بالتليفون أو تعالَ الحضور في العيادة.';
+    case 'notstarted': return 'العيادة لسه ما فتحتش النهاردة — الحجز الأونلاين بيفتح مع بداية العمل.';
+    case 'closed': return 'العيادة قفلت شغل النهاردة.';
+    case 'sorry': return 'الطبيب اعتذر عن باقي النهاردة.';
+    case 'early': return 'الحجز الأونلاين بيفتح الساعة '+hm(f)+'.';
+    case 'late': return 'الحجز الأونلاين النهاردة اتقفل الساعة '+hm(t)+'.';
+    default: return 'الحجز الأونلاين مقفول دلوقتي.';
+  }
+}
+function hm(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
+function call(o,cb){
+  var done=false, t=setTimeout(function(){ if(!done){ done=true; cb({ok:0,e:'net'}); } },40000);
+  fetch(EXEC,{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'text/plain;charset=utf-8'}})
+    .then(function(r){ return r.json(); }).then(function(d){ if(done) return; done=true; clearTimeout(t); cb(d||{ok:0,e:'net'}); })
+    .catch(function(){ if(done) return; done=true; clearTimeout(t); cb({ok:0,e:'net'}); });
+}
+function dl(ds){ var p=ds.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return DAYS[d.getDay()]+' '+(+p[2])+' '+MON[+p[1]-1]; }
+function tl(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/); if(!m) return '';
+  var f=function(h,mi){ h=+h; return (h%12||12)+(mi!=='00'?':'+mi:'')+(h<12?' ص':' م'); }; return 'من '+f(m[1],m[2])+' لـ '+f(m[3],m[4]); }
+function tstart(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return ''; var h=+m[1],mi=m[2]; return (h%12||12)+(mi!=='00'?':'+mi:'')+(h<12?' ص':' م'); }
+var INFO=null, PICK={dr:'',svc:'',date:'',q:'',spec:'',_scroll:false};
+try{ $('tP').value=localStorage.getItem('obph')||''; }catch(e){}
+if(!EXEC){ $('main').innerHTML='<div class="done"><div class="ic">🔗</div><b>الرابط ناقص</b><p class="meta">افتح الصفحة من الرابط اللي العيادة بعتته كامل.</p></div>'; return; }
+call({a:'obinfo'},function(d){
+  if(!d.ok){ $('main').innerHTML='<div class="done"><b>'+esc(ERR[d.e]||ERR.net)+'</b></div>'; return; }
+  INFO=d; var cl=d.cl||{};
+  $('hN').textContent=cl.name||'احجز ميعادك'; $('hS').textContent=(cl.phone?'تليفون العيادة '+cl.phone:'')+(cl.addr?' · '+cl.addr:'');
+  document.title='احجز — '+(cl.name||'');
+  if(!d.on){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>الحجز الأونلاين مقفول دلوقتي</b>'+(cl.phone?'<p class="meta">احجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+'</div>'; return; }
+  if(!d.open){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>'+esc(whyText(d))+'</b>'+
+    (cl.phone?'<p class="meta">تقدر تحجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+
+    '<p class="meta" style="margin-top:6px">ولو عندك حجز قبل كده، تابعه من تحت 👇</p></div>'; return; }
+  if(d.docs.length===1) PICK.dr=d.docs[0].id;
+  draw();
+});
+function doc(){ for(var i=0;i<INFO.docs.length;i++) if(String(INFO.docs[i].id)===String(PICK.dr)) return INFO.docs[i]; return null; }
+function draw(){
+  var D=doc(), h=(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
+  if(!INFO.docs.length){
+    $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
+      '<p class="meta">لسه الدكاترة ما أكّدوش حضورهم النهاردة. جرّب تاني بعد شوية'+
+      ((INFO.cl&&INFO.cl.phone)?' أو احجز بالتليفون <a href="tel:'+esc(INFO.cl.phone)+'" dir="ltr">'+esc(INFO.cl.phone)+'</a>':'')+'.</p></div>';
+    return;
+  }
+  if(INFO.docs.length>1){
+    var specs=[]; INFO.docs.forEach(function(x){ var sp=(x.spec||'').trim(); if(sp&&specs.indexOf(sp)<0)specs.push(sp); });
+    var q=(PICK.q||'').trim(), sf=PICK.spec||'';
+    var ld=INFO.docs.filter(function(x){ if(sf&&(x.spec||'').trim()!==sf)return false; if(q&&(x.name||'').indexOf(q)<0)return false; return true; });
+    ld.sort(function(a,b){ return (b.todayT?1:0)-(a.todayT?1:0); });
+    h+='<label class="l">اختار الدكتور</label>';
+    h+='<input id="drQ" class="search" placeholder="🔎 ابحث باسم الدكتور" value="'+esc(q)+'">';
+    if(specs.length>1) h+='<div class="chips"><button type="button" class="chip'+(!sf?' on':'')+'" data-sp="">كل التخصصات</button>'+specs.map(function(sp){ return '<button type="button" class="chip'+(sf===sp?' on':'')+'" data-sp="'+esc(sp)+'">'+esc(sp)+'</button>'; }).join('')+'</div>';
+    h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
+      var tt=x.todayT? '<small class="tdy">النهاردة الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
+      return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+'</div>';
+    }).join('')+'</div>';
+    if(!ld.length) h+='<p class="meta" style="margin-top:8px">مفيش دكتور بالبحث ده.</p>';
+  }
+  if(D){
+    h+='<div id="bform">';
+    if(D.svc.length) h+='<label class="l">الخدمة</label><div class="opts">'+D.svc.map(function(s){
+      return '<div class="opt'+(s.n===PICK.svc?' on':'')+'" data-sv="'+esc(s.n)+'"><b>'+esc(s.n)+'</b>'+(s.p?'<small>'+s.p+' ج</small>':'')+'</div>'; }).join('')+'</div>';
+    h+='<label class="l">اليوم</label>'+(D.days.length? '<div class="opts">'+D.days.map(function(x){
+      return '<div class="opt'+(x.d===PICK.date?' on':'')+'" data-dt="'+x.d+'"><b>'+dl(x.d)+'</b>'+(x.t?'<small>'+tl(x.t)+'</small>':'')+'</div>'; }).join('')+'</div>'
+      : '<p class="meta">مفيش أيام متاحة دلوقتي — كلّم العيادة.</p>');
+    h+='<label class="l">الاسم بالكامل</label><input id="fN" autocomplete="name">'+
+       '<label class="l">رقم التليفون</label><input id="fP" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
+       '<label class="l">ملاحظة (اختياري)</label><input id="fO" placeholder="مثلًا: متابعة بعد عملية">'+
+       '<div class="err" id="fE"></div><button class="btn" id="fGo">ابعت طلب الحجز</button>'+
+       '<p class="meta" style="margin-top:8px;text-align:center">الحجز بيتأكد لما العيادة ترد — تابع حالته من فوق برقم تليفونك.</p>'+
+       '</div>';
+  }
+  var keep={}; ['fN','fP','fO','drQ'].forEach(function(k){ if($(k)) keep[k]=$(k).value; });
+  $('main').innerHTML=h;
+  ['fN','fP','fO','drQ'].forEach(function(k){ if($(k) && keep[k]) $(k).value=keep[k]; });
+  try{ if($('fP') && !$('fP').value) $('fP').value=localStorage.getItem('obph')||''; }catch(e){}
+  var dq=$('drQ'); if(dq){ dq.oninput=function(){ PICK.q=this.value; var p=this.selectionStart; draw(); var n=$('drQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }; }
+  [].forEach.call(document.querySelectorAll('[data-sp]'),function(e){ e.onclick=function(){ PICK.spec=e.getAttribute('data-sp'); draw(); }; });
+  [].forEach.call(document.querySelectorAll('[data-dr]'),function(e){ e.onclick=function(){ PICK.dr=e.getAttribute('data-dr'); PICK.svc=''; PICK.date=''; PICK._scroll=1; draw(); }; });
+  [].forEach.call(document.querySelectorAll('[data-sv]'),function(e){ e.onclick=function(){ PICK.svc=e.getAttribute('data-sv'); draw(); }; });
+  [].forEach.call(document.querySelectorAll('[data-dt]'),function(e){ e.onclick=function(){ PICK.date=e.getAttribute('data-dt'); draw(); }; });
+  if($('fGo')) $('fGo').onclick=send;
+  if(PICK._scroll && $('bform')){ PICK._scroll=0; try{ $('bform').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
+}
+function send(){
+  var D=doc(), b=$('fGo'), e=$('fE');
+  if(D.svc.length && !PICK.svc){ e.textContent=ERR.svc; return; }
+  if(!PICK.date){ e.textContent=ERR.date; return; }
+  var ph=$('fP').value.replace(/[٠-٩]/g,function(x){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(x); }).replace(/\D/g,'');
+  b.disabled=true; e.textContent='';
+  call({a:'obook',dr:PICK.dr,svc:PICK.svc,date:PICK.date,name:$('fN').value,phone:ph,note:$('fO').value},function(d){
+    if(!d.ok){
+      b.disabled=false;
+      if(d.e==='closed'){ e.textContent=whyText(d); return; }
+      e.textContent=ERR[d.e]||ERR.net; return;
+    }
+    try{ localStorage.setItem('obph',ph); }catch(x){} $('tP').value=ph;
+    /* الطلب اتكتب في الشيت — بس ما نقولش «وصل» غير لما جهاز العيادة يستقبله فعلاً */
+    $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';
+    waitSeen(d.id, D, PICK.svc, PICK.date, ph);
+  });
+}
+/* نفضل نسأل الشيت: جهاز العيادة شاف الطلب؟ لو ما شفهوش خلال المهلة → حاول تاني */
+function waitSeen(id, D, svc, date, ph){
+  var tries=0, max=20;   /* ~40 ثانية */
+  var ask=function(){
+    call({a:'obseen',id:id},function(d){
+      if(d && d.ok && d.seen){
+        $('main').innerHTML='<div class="done"><div class="ic">✅</div><b>طلبك وصل للعيادة</b><p>'+esc(D.name)+' · '+(svc?esc(svc)+' · ':'')+dl(date)+'</p>'+
+          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حجزك» تحت.</p><button class="btn out" id="again">حجز تاني</button></div>';
+        $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
+        track(); return;
+      }
+      if(++tries>=max){
+        $('main').innerHTML='<div class="done"><div class="ic">⚠️</div><b>العيادة مش مستقبلة دلوقتي</b>'+
+          '<p class="meta">طلبك ما وصلش لجهاز العيادة. ده بيحصل لو النت فصل عندهم. جرّب تاني بعد شوية'+
+          ((INFO&&INFO.cl&&INFO.cl.phone)?' أو احجز بالتليفون <a href="tel:'+esc(INFO.cl.phone)+'" dir="ltr">'+esc(INFO.cl.phone)+'</a>':'')+'.</p>'+
+          '<button class="btn" id="retry">حاول تاني</button> <button class="btn out" id="again">رجوع</button></div>';
+        $('retry').onclick=function(){ draw(); setTimeout(send,30); };
+        $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
+        return;
+      }
+      setTimeout(ask,2000);
+    });
+  };
+  ask();
+}
+var TRK_TIMER=null;
+function track(silent){
+  var ph=$('tP').value.replace(/\D/g,''); if(!ph){ if(TRK_TIMER){ clearTimeout(TRK_TIMER); TRK_TIMER=null; } return; }
+  if(silent!==1) $('tOut').innerHTML='<div class="ld">بدوّر…</div>';
+  call({a:'obtrack',phone:ph},function(d){
+    if(!d.ok){ if(silent!==1) $('tOut').innerHTML='<div class="err">'+esc(ERR[d.e]||ERR.net)+'</div>'; }
+    else {
+      try{ localStorage.setItem('obph',ph); }catch(x){}
+      $('tOut').innerHTML= d.list.length? ('<div class="meta" style="margin:4px 0 8px">بيتحدّث تلقائي 🔄</div>'+d.list.map(trCard).join(''))
+        : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>';
+    }
+    /* تحديث تلقائي كل ١٥ ثانية طول ما فيه رقم — عشان حالة الدور والدكتور تبان صح لحظيًا */
+    if(TRK_TIMER) clearTimeout(TRK_TIMER);
+    TRK_TIMER=setTimeout(function(){ track(1); }, 15000);
+  });
+}
+/* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
+function fpSvgMini(p, hid){
+  if(!p||!p.w) return '';
+  var S=['<defs><filter id="pmg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'];
+  (p.walls||[]).forEach(function(w){ if(!w||w.length<4)return; var pts=[],i; for(i=0;i+1<w.length;i+=2)pts.push(w[i]+','+w[i+1]); S.push('<polyline points="'+pts.join(' ')+'" fill="none" stroke="#3a3f47" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>'); });
+  (p.items||[]).forEach(function(it){ var x=+it.x,y=+it.y,w=+it.w,h=+it.h,cx=x+w/2,cy=y+h/2,tr=' transform="rotate('+(+it.r||0)+' '+cx+' '+cy+')"',k=it.k,inner='';
+    if(k==='desk'||k==='recep') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="'+(k==='recep'?'#d7a53a':'#c99b4a')+'"/>';
+    else if(k==='chair') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="#9fb4d8"/>';
+    else if(k==='bed') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="#e9eef5" stroke="#9fb0c8"/>';
+    else if(k==='plant') inner='<circle cx="'+cx+'" cy="'+cy+'" r="'+(Math.min(w,h)/2)+'" fill="#bfe3c4"/>';
+    else if(k==='text') inner='<text x="'+x+'" y="'+(y+h*0.7)+'" font-size="'+Math.max(12,h)+'" fill="#444">'+esc(it.t||'')+'</text>';
+    if(inner) S.push('<g'+tr+'>'+inner+'</g>'); });
+  (p.rooms||[]).forEach(function(r){ var x=+r.x,y=+r.y,w=+r.w,h=+r.h,hit=(hid!=null&&String(hid)===String(r.id)),bg=hit?'#fff4cf':'#eef1f4',bd=hit?'#f0b400':'#b9c0c9';
+    if(hit) S.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="'+bg+'" stroke="'+bd+'" stroke-width="4" filter="url(#pmg)"/>');
+    S.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="'+bg+'" stroke="'+bd+'" stroke-width="'+(hit?4:2)+'"/>');
+    S.push('<text x="'+(x+w/2)+'" y="'+(y+24)+'" font-size="16" fill="'+(hit?'#8a6a00':'#666')+'" text-anchor="middle" font-weight="bold">'+esc(r.name||'')+'</text>');
+    if(r.sub) S.push('<text x="'+(x+w/2)+'" y="'+(y+42)+'" font-size="12" fill="'+(hit?'#9a7a10':'#999')+'" text-anchor="middle">'+esc(r.sub)+'</text>');
+    if(hit){ S.push('<circle cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" r="13" fill="#f0b400"/><text x="'+(x+w/2)+'" y="'+(y+h/2+5)+'" font-size="15" fill="#fff" text-anchor="middle">★</text>'); S.push('<text x="'+(x+w/2)+'" y="'+(y+h-10)+'" font-size="11" fill="#8a6a00" text-anchor="middle" font-weight="bold">غرفتك</text>'); }
+  });
+  return '<svg viewBox="0 0 '+p.w+' '+p.h+'" style="width:100%;display:block;background:#fafbfc">'+S.join('')+'</svg>';
+}
+/* بلوك الغرفة عند العميل: رقم الغرفة + تنبيه لو اتغيّر + المخطط */
+function roomBlock(x){
+  var r=x.live.room; if(!r) return '';
+  var html='', old=''; try{ old=localStorage.getItem('rm:'+x.id)||''; }catch(e){}
+  if(old && old!==r.n) html+='<div class="note" style="background:#fff3e0;border-color:#f0c276;color:#8a5a00;margin:0 0 8px">🔔 رقم غرفتك اتغيّر من <b>'+esc(old)+'</b> إلى <b>'+esc(r.n)+'</b></div>';
+  try{ localStorage.setItem('rm:'+x.id, r.n); }catch(e){}
+  html+='<div class="note" style="background:#fff8e1;border-color:#f3c413;color:#8a6a00;text-align:center;margin:0 0 8px"><div style="font-size:12px">🚪 غرفتك</div><div style="font-size:26px;font-weight:bold">'+esc(r.n)+'</div></div>';
+  if(INFO && INFO.floorplan && INFO.floorplan.rooms && INFO.floorplan.rooms.length) html+='<div style="border:1px solid #eee;border-radius:10px;overflow:hidden;margin-bottom:8px"><div style="font-size:12px;color:#777;padding:6px 8px 0">🗺️ مخطط العيادة — مكان غرفتك</div>'+fpSvgMini(INFO.floorplan, r.id)+'</div>';
+  return html;
+}
+function trCard(x){
+  var st=x.st, c= st==='اتأكد'?'p-ok':(st==='اترفض'||st==='اتلغى')?'p-no':'p-new';
+  var lbl= st==='جديد'? (x.seen?'العيادة شافت طلبك — مستني التأكيد':'بيوصل للعيادة…') : st;
+  var head='<div class="tr"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="meta">'+esc(x.drn||'')+(x.svc?' · '+esc(x.svc):'')+' · '+dl(x.date)+'</div>'+
+    (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+'</div><span class="pill '+c+'">'+esc(lbl)+(x.num&&st==='اتأكد'?' · رقمك '+esc(x.num):'')+'</span></div>';
+  if(st==='اتأكد' && x.live) head+=liveBox(x.live, x.num, x.sex);
+  if(st==='اتأكد' && x.live && x.live.room) head+=roomBlock(x);
+  return head;
+}
+/* صندوق المتابعة الحية: الدكتورة وصلت؟ وقدامك كام دور؟ */
+function dg(sex){ var m=(sex==='m'); return {dr:m?'الدكتور':'الدكتورة', wasl:m?'وصل':'وصلت', mawg:m?'موجود':'موجودة', insa:m?'انصرف':'انصرفت', etzr:m?'اعتذر':'اعتذرت', tewsl:m?'يوصل':'توصل', wslsh:m?'وصلش':'وصلتش'}; }
+function liveBox(v, num, sex){
+  var g=dg(sex), rows=[], arrTxt;
+  if(v.sorry) arrTxt='🔴 '+g.dr+' '+g.etzr+' النهاردة';
+  else if(v.left) arrTxt='⚪ '+g.dr+' '+g.insa;
+  else if(v.arr) arrTxt='🟢 '+g.dr+' '+g.mawg+' — '+g.wasl+' '+hm(v.arr);
+  else arrTxt='🟡 '+g.dr+' لسه ما '+g.wslsh;
+  rows.push(arrTxt);
+  if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل لـ'+g.dr+'</b>');
+  else if(v.mine==='خرج' || v.mine==='ما حضرش') rows.push('تم الكشف');
+  else if(v.arr && !v.left && !v.sorry){
+    if(v.ahead<=0) rows.push('✅ إنت التالي');
+    else rows.push('⏳ قدامك <b>'+v.ahead+'</b> '+(v.ahead===1?'واحد':v.ahead===2?'اتنين':'أشخاص'));
+    if(v.ahead>0 && v.types && v.types.length) rows.push('<span class="meta">منهم: '+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+'</span>');
+    if(v.serving) rows.push('<span class="meta">دلوقتي بيكشف رقم '+v.serving+'</span>');
+  } else if(!v.arr && !v.sorry){
+    rows.push('<span class="meta">قدامك '+v.ahead+' قبلك'+(v.types&&v.types.length?' ('+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+')':'')+' — هيبدأوا أول ما '+g.dr+' '+g.tewsl+'</span>');
+  }
+  return '<div class="note" style="margin:0 0 10px">'+rows.join('<br>')+'</div>';
+}
+$('tGo').onclick=function(){ track(); };
+/* لو فيه رقم محفوظ، نعرض حالته ونحدّث تلقائي على طول */
+try{ if($('tP').value && $('tP').value.replace(/\D/g,'').length>=10) setTimeout(function(){ track(1); },1200); }catch(e){}
+/* رد العيادة بيظهر لوحده: بنعيد السؤال كل ٣٠ ثانية طول ما الصفحة مفتوحة وفيه رقم متكتب */
+setInterval(function(){ if(!document.hidden && $('tP') && $('tP').value.replace(/\D/g,'') && $('tOut') && $('tOut').innerHTML) track(1); },30000);
+})();
+</script>
+</body>
+</html>

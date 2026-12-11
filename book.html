@@ -72,7 +72,7 @@ function whyText(d){
     case 'offline': return 'الحجز الأونلاين مش متاح دلوقتي (العيادة مش متصلة بالنت) — احجز بالتليفون أو تعالَ الحضور في العيادة.';
     case 'notstarted': return 'العيادة لسه ما فتحتش النهاردة — الحجز الأونلاين بيفتح مع بداية العمل.';
     case 'closed': return 'العيادة قفلت شغل النهاردة.';
-    case 'sorry': return 'الدكتورة اعتذرت عن باقي النهاردة.';
+    case 'sorry': return 'الطبيب اعتذر عن باقي النهاردة.';
     case 'early': return 'الحجز الأونلاين بيفتح الساعة '+hm(f)+'.';
     case 'late': return 'الحجز الأونلاين النهاردة اتقفل الساعة '+hm(t)+'.';
     default: return 'الحجز الأونلاين مقفول دلوقتي.';
@@ -212,23 +212,56 @@ function track(silent){
     TRK_TIMER=setTimeout(function(){ track(1); }, 15000);
   });
 }
+/* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
+function fpSvgMini(p, hid){
+  if(!p||!p.w) return '';
+  var S=['<defs><filter id="pmg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'];
+  (p.walls||[]).forEach(function(w){ if(!w||w.length<4)return; var pts=[],i; for(i=0;i+1<w.length;i+=2)pts.push(w[i]+','+w[i+1]); S.push('<polyline points="'+pts.join(' ')+'" fill="none" stroke="#3a3f47" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>'); });
+  (p.items||[]).forEach(function(it){ var x=+it.x,y=+it.y,w=+it.w,h=+it.h,cx=x+w/2,cy=y+h/2,tr=' transform="rotate('+(+it.r||0)+' '+cx+' '+cy+')"',k=it.k,inner='';
+    if(k==='desk'||k==='recep') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="'+(k==='recep'?'#d7a53a':'#c99b4a')+'"/>';
+    else if(k==='chair') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="#9fb4d8"/>';
+    else if(k==='bed') inner='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="#e9eef5" stroke="#9fb0c8"/>';
+    else if(k==='plant') inner='<circle cx="'+cx+'" cy="'+cy+'" r="'+(Math.min(w,h)/2)+'" fill="#bfe3c4"/>';
+    else if(k==='text') inner='<text x="'+x+'" y="'+(y+h*0.7)+'" font-size="'+Math.max(12,h)+'" fill="#444">'+esc(it.t||'')+'</text>';
+    if(inner) S.push('<g'+tr+'>'+inner+'</g>'); });
+  (p.rooms||[]).forEach(function(r){ var x=+r.x,y=+r.y,w=+r.w,h=+r.h,hit=(hid!=null&&String(hid)===String(r.id)),bg=hit?'#fff4cf':'#eef1f4',bd=hit?'#f0b400':'#b9c0c9';
+    if(hit) S.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="'+bg+'" stroke="'+bd+'" stroke-width="4" filter="url(#pmg)"/>');
+    S.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="9" fill="'+bg+'" stroke="'+bd+'" stroke-width="'+(hit?4:2)+'"/>');
+    S.push('<text x="'+(x+w/2)+'" y="'+(y+24)+'" font-size="16" fill="'+(hit?'#8a6a00':'#666')+'" text-anchor="middle" font-weight="bold">'+esc(r.name||'')+'</text>');
+    if(r.sub) S.push('<text x="'+(x+w/2)+'" y="'+(y+42)+'" font-size="12" fill="'+(hit?'#9a7a10':'#999')+'" text-anchor="middle">'+esc(r.sub)+'</text>');
+    if(hit){ S.push('<circle cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" r="13" fill="#f0b400"/><text x="'+(x+w/2)+'" y="'+(y+h/2+5)+'" font-size="15" fill="#fff" text-anchor="middle">★</text>'); S.push('<text x="'+(x+w/2)+'" y="'+(y+h-10)+'" font-size="11" fill="#8a6a00" text-anchor="middle" font-weight="bold">غرفتك</text>'); }
+  });
+  return '<svg viewBox="0 0 '+p.w+' '+p.h+'" style="width:100%;display:block;background:#fafbfc">'+S.join('')+'</svg>';
+}
+/* بلوك الغرفة عند العميل: رقم الغرفة + تنبيه لو اتغيّر + المخطط */
+function roomBlock(x){
+  var r=x.live.room; if(!r) return '';
+  var html='', old=''; try{ old=localStorage.getItem('rm:'+x.id)||''; }catch(e){}
+  if(old && old!==r.n) html+='<div class="note" style="background:#fff3e0;border-color:#f0c276;color:#8a5a00;margin:0 0 8px">🔔 رقم غرفتك اتغيّر من <b>'+esc(old)+'</b> إلى <b>'+esc(r.n)+'</b></div>';
+  try{ localStorage.setItem('rm:'+x.id, r.n); }catch(e){}
+  html+='<div class="note" style="background:#fff8e1;border-color:#f3c413;color:#8a6a00;text-align:center;margin:0 0 8px"><div style="font-size:12px">🚪 غرفتك</div><div style="font-size:26px;font-weight:bold">'+esc(r.n)+'</div></div>';
+  if(INFO && INFO.floorplan && INFO.floorplan.rooms && INFO.floorplan.rooms.length) html+='<div style="border:1px solid #eee;border-radius:10px;overflow:hidden;margin-bottom:8px"><div style="font-size:12px;color:#777;padding:6px 8px 0">🗺️ مخطط العيادة — مكان غرفتك</div>'+fpSvgMini(INFO.floorplan, r.id)+'</div>';
+  return html;
+}
 function trCard(x){
   var st=x.st, c= st==='اتأكد'?'p-ok':(st==='اترفض'||st==='اتلغى')?'p-no':'p-new';
   var lbl= st==='جديد'? (x.seen?'العيادة شافت طلبك — مستني التأكيد':'بيوصل للعيادة…') : st;
   var head='<div class="tr"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="meta">'+esc(x.drn||'')+(x.svc?' · '+esc(x.svc):'')+' · '+dl(x.date)+'</div>'+
     (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+'</div><span class="pill '+c+'">'+esc(lbl)+(x.num&&st==='اتأكد'?' · رقمك '+esc(x.num):'')+'</span></div>';
-  if(st==='اتأكد' && x.live) head+=liveBox(x.live, x.num);
+  if(st==='اتأكد' && x.live) head+=liveBox(x.live, x.num, x.sex);
+  if(st==='اتأكد' && x.live && x.live.room) head+=roomBlock(x);
   return head;
 }
 /* صندوق المتابعة الحية: الدكتورة وصلت؟ وقدامك كام دور؟ */
-function liveBox(v, num){
-  var rows=[], arrTxt;
-  if(v.sorry) arrTxt='🔴 الدكتورة اعتذرت النهاردة';
-  else if(v.left) arrTxt='⚪ الدكتورة انصرفت';
-  else if(v.arr) arrTxt='🟢 الدكتورة موجودة — وصلت '+hm(v.arr);
-  else arrTxt='🟡 الدكتورة لسه ما وصلتش';
+function dg(sex){ var m=(sex==='m'); return {dr:m?'الدكتور':'الدكتورة', wasl:m?'وصل':'وصلت', mawg:m?'موجود':'موجودة', insa:m?'انصرف':'انصرفت', etzr:m?'اعتذر':'اعتذرت', tewsl:m?'يوصل':'توصل', wslsh:m?'وصلش':'وصلتش'}; }
+function liveBox(v, num, sex){
+  var g=dg(sex), rows=[], arrTxt;
+  if(v.sorry) arrTxt='🔴 '+g.dr+' '+g.etzr+' النهاردة';
+  else if(v.left) arrTxt='⚪ '+g.dr+' '+g.insa;
+  else if(v.arr) arrTxt='🟢 '+g.dr+' '+g.mawg+' — '+g.wasl+' '+hm(v.arr);
+  else arrTxt='🟡 '+g.dr+' لسه ما '+g.wslsh;
   rows.push(arrTxt);
-  if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل للدكتورة</b>');
+  if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل لـ'+g.dr+'</b>');
   else if(v.mine==='خرج' || v.mine==='ما حضرش') rows.push('تم الكشف');
   else if(v.arr && !v.left && !v.sorry){
     if(v.ahead<=0) rows.push('✅ إنت التالي');
@@ -236,7 +269,7 @@ function liveBox(v, num){
     if(v.ahead>0 && v.types && v.types.length) rows.push('<span class="meta">منهم: '+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+'</span>');
     if(v.serving) rows.push('<span class="meta">دلوقتي بيكشف رقم '+v.serving+'</span>');
   } else if(!v.arr && !v.sorry){
-    rows.push('<span class="meta">قدامك '+v.ahead+' قبلك'+(v.types&&v.types.length?' ('+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+')':'')+' — هيبدأوا أول ما الدكتورة توصل</span>');
+    rows.push('<span class="meta">قدامك '+v.ahead+' قبلك'+(v.types&&v.types.length?' ('+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+')':'')+' — هيبدأوا أول ما '+g.dr+' '+g.tewsl+'</span>');
   }
   return '<div class="note" style="margin:0 0 10px">'+rows.join('<br>')+'</div>';
 }
