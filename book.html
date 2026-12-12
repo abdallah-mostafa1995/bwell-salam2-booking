@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#F3CD33">
 <title>احجز ميعادك</title>
 <link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:Ar;src:url(ar-r.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Ar;src:url(ar-b.woff2) format('woff2');font-weight:700;font-display:swap}
@@ -59,7 +63,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 <div class="wrap">
   <div class="card" style="border:2px solid var(--yel)"><h2>📍 تابع حالة حجزك</h2><p class="meta">اكتب رقم تليفونك اللي حجزت بيه — وهتشوف دورك وحالة الدكتور (بيتحدّث تلقائي).</p>
     <input id="tP" inputmode="tel" class="ltr" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;margin-top:8px">
-    <button class="btn out" id="tGo">شوف حالة الحجز</button><div id="tOut"></div></div>
+    <button class="btn out" id="tGo">تابع حالة حجزك ودورك</button><div id="tOut"></div></div>
   <div id="main" class="card"><div class="ld">جاري التحميل…</div></div>
 </div>
 <div style="max-width:520px;margin:14px auto 26px;padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:center">
@@ -115,7 +119,7 @@ call({a:'obinfo'},function(d){
   if(!d.on){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>الحجز الأونلاين مقفول دلوقتي</b>'+(cl.phone?'<p class="meta">احجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+'</div>'; return; }
   if(!d.open){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>'+esc(whyText(d))+'</b>'+
     (cl.phone?'<p class="meta">تقدر تحجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+
-    '<p class="meta" style="margin-top:6px">ولو عندك حجز قبل كده، تابعه من تحت 👇</p></div>'; return; }
+    '<p class="meta" style="margin-top:6px">ولو عندك حجز قبل كده، تابعه من فوق 👆</p></div>'; return; }
   if(d.docs.length===1) PICK.dr=d.docs[0].id;
   draw();
 });
@@ -236,7 +240,7 @@ function waitSeen(id, D, svc, date, ph){
     call({a:'obseen',id:id},function(d){
       if(d && d.ok && d.seen){
         $('main').innerHTML='<div class="done"><div class="ic">✅</div><b>طلبك وصل للعيادة</b><p>'+esc(D.name)+' · '+(svc?esc(svc)+' · ':'')+dl(date)+'</p>'+
-          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حجزك» تحت.</p><button class="btn out" id="again">حجز تاني</button></div>';
+          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حالة حجزك» فوق 👆.</p><button class="btn out" id="again">حجز تاني</button></div>';
         $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
         track(); return;
       }
@@ -249,7 +253,7 @@ function waitSeen(id, D, svc, date, ph){
         $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
         return;
       }
-      setTimeout(ask,2000);
+      setTimeout(ask, tries<3?1200:2000);   /* أسرع في أول ثواني، وبدون ما نقول «وصل» غير لما العيادة تستقبله فعلاً */
     });
   };
   ask();
@@ -338,5 +342,6 @@ try{ if($('tP').value && $('tP').value.replace(/\D/g,'').length>=10) setTimeout(
 setInterval(function(){ if(!document.hidden && $('tP') && $('tP').value.replace(/\D/g,'') && $('tOut') && $('tOut').innerHTML) track(1); },12000);
 })();
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>
