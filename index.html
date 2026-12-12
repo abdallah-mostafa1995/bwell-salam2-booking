@@ -132,6 +132,19 @@ call({a:'obinfo'},function(d){
 function doc(){ for(var i=0;i<INFO.docs.length;i++) if(String(INFO.docs[i].id)===String(PICK.dr)) return INFO.docs[i]; return null; }
 var REL_ONLINE=[['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت'],['other','قريب آخر']];
 function name4okOnline(s){ return String(s||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').split(' ').filter(function(w){ return w.length>=2; }).length>=4; }
+function nTok(s){ return String(s||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').split(' ').filter(function(w){ return w.length>=2; }); }
+/* الاسم التلقائي: الابن/البنت = اسمه + أول ٣ من اسم صاحب الرقم · الأخ/الأخت = اسمه + اسم صاحب الرقم من غير أوله · الأب = اسم صاحب الرقم من غير أوله + اسم رابع */
+var REL_AUTO={son:1,daughter:1,brother:1,sister:1,father:1};
+function autoName(rel,owner,fn){ var T=nTok(owner), f=String(fn||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); if(T.length<4||!f) return '';
+  if(rel==='son'||rel==='daughter') return f+' '+T.slice(0,3).join(' ');
+  if(rel==='brother'||rel==='sister') return f+' '+T.slice(1).join(' ');
+  if(rel==='father') return T.slice(1).join(' ')+' '+f;
+  return ''; }
+function fnLabel(rel){ return rel==='son'?'اسم ابنك (الاسم الأول بس)':rel==='daughter'?'اسم بنتك (الاسم الأول بس)':rel==='brother'?'اسم أخوك (الاسم الأول بس)':rel==='sister'?'اسم أختك (الاسم الأول بس)':'الاسم الرابع لوالدك (اسم جدك لأبوك)'; }
+function ownerVal(){ return $('fOwn')? $('fOwn').value : (PICK.ownerName||''); }
+function prevDraw(){ var el=$('fPrev'); if(!el) return; var nm=autoName(PICK.rel,ownerVal(),$('fFn')?$('fFn').value:'');
+  el.innerHTML= nm? 'الاسم هيتسجّل كده: <b>'+esc(nm)+'</b>' : '<span class="meta">اكتب الاسم وهيتكمّل لوحده من اسمك</span>';
+  var w=$('fOwnW'); if(w) w.style.display= nTok(ownerVal()).length>=4? 'none':''; }
 function curPhone(){ var fp=$('fP'); var v=fp?fp.value:(PICK.phone||''); return String(v).replace(/[٠-٩]/g,function(x){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(x); }).replace(/\D/g,''); }
 function hhHtml(){
   var ph=curPhone();
@@ -147,9 +160,19 @@ function personHtml(){
   var h='';
   if(known && hasHH && PICK.isNew){
     h+='<label class="l">بتكشف لمين؟</label><div class="chips"><button type="button" class="chip'+(PICK.rel==='self'?' on':'')+'" data-rl="self">👤 لنفسي</button><button type="button" class="chip'+((PICK.rel&&PICK.rel!=='self')?' on':'')+'" data-rl="other">👥 لفرد تاني</button></div>';
-    if(PICK.rel && PICK.rel!=='self'){ h+='<div class="chips">'+REL_ONLINE.map(function(r){ return '<button type="button" class="chip'+(PICK.rel===r[0]?' on':'')+'" data-rr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>'; if(PICK.rel==='other') h+='<input id="fRN" placeholder="اكتب صلة القرابة" value="'+esc(PICK.relNote||'')+'">'; }
+    if(PICK.rel && PICK.rel!=='self'){ h+='<div class="chips">'+REL_ONLINE.map(function(r){ return '<button type="button" class="chip'+(PICK.rel===r[0]?' on':'')+'" data-rr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>'; if(PICK.rel==='other') h+='<input id="fRN" placeholder="اكتب صلة القرابة" value="'+esc(PICK.relNote||'')+'">';
+      /* صاحب الرقم لازم اسمه رباعي قبل ما يضيف أي حد */
+      h+='<label class="l">إنت مين؟ (صاحب الرقم اللي بيحجز)</label><div class="chips">'+PICK.phh.map(function(m){ return '<button type="button" class="chip'+(PICK.owner===m.name?' on':'')+'" data-own="'+esc(m.name)+'">'+esc(m.name)+'</button>'; }).join('')+
+        '<button type="button" class="chip'+(PICK.owner==='-'?' on':'')+'" data-own="-">اسمي مش موجود</button></div>';
+      if(PICK.owner){
+        h+='<div id="fOwnW" class="note" style="margin:6px 0;border-color:#e0a800;background:#fff8e1"'+(nTok(PICK.ownerName).length>=4?' style="display:none"':'')+'>⚠️ اكتب اسمك رباعي الأول — مش هينفع تضيف حد من غيره</div>'+
+          '<input id="fOwn" autocomplete="name" placeholder="اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
+        if(REL_AUTO[PICK.rel]) h+='<label class="l">'+fnLabel(PICK.rel)+'</label><input id="fFn" autocomplete="off" placeholder="'+(PICK.rel==='father'?'الاسم الرابع':'الاسم الأول')+'" value="'+esc(PICK.fn||'')+'"><div id="fPrev" class="note" style="margin:6px 0"></div>';
+      }
+    }
   }
-  if(!(known && hasHH && !PICK.isNew)) h+='<label class="l">الاسم بالكامل</label><input id="fN" autocomplete="name" placeholder="اكتب اسمك رباعي">';
+  var autoRel=(known && hasHH && PICK.isNew && REL_AUTO[PICK.rel]);
+  if(!(known && hasHH && !PICK.isNew) && !autoRel && !(known && hasHH && PICK.isNew && PICK.rel && PICK.rel!=='self' && !PICK.owner)) h+='<label class="l">الاسم بالكامل</label><input id="fN" autocomplete="name" placeholder="'+((known&&hasHH&&PICK.rel&&PICK.rel!=='self')?'اكتب اسمه رباعي':'اكتب اسمك رباعي')+'">';
   return h;
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
@@ -191,9 +214,9 @@ function draw(){
        '<p class="meta" style="margin-top:8px;text-align:center">الحجز بيتأكد لما العيادة ترد — تابع حالته من فوق برقم تليفونك.</p>'+
        '</div>';
   }
-  var keep={}; ['fN','fP','fO','drQ'].forEach(function(k){ if($(k)) keep[k]=$(k).value; });
+  var keep={}; ['fN','fP','fO','drQ','fOwn','fFn'].forEach(function(k){ if($(k)) keep[k]=$(k).value; });
   $('main').innerHTML=h;
-  ['fN','fP','fO','drQ'].forEach(function(k){ if($(k) && keep[k]) $(k).value=keep[k]; });
+  ['fN','fP','fO','drQ','fOwn','fFn'].forEach(function(k){ if($(k) && keep[k]) $(k).value=keep[k]; });
   try{ if($('fP') && !$('fP').value) $('fP').value=localStorage.getItem('obph')||''; }catch(e){}
   (function(){ var fp=$('fP'); if(!fp) return;
     try{ if(!fp.value) fp.value=localStorage.getItem('obph')||''; }catch(e){}
@@ -201,9 +224,13 @@ function draw(){
     if(curPhone().length===11 && PICK.phhPhone!==curPhone()) loadHH();
   })();
   [].forEach.call(document.querySelectorAll('[data-hh]'),function(e){ e.onclick=function(){ PICK.member=e.getAttribute('data-hh'); PICK.isNew=false; draw(); }; });
-  [].forEach.call(document.querySelectorAll('[data-hhnew]'),function(e){ e.onclick=function(){ PICK.isNew=true; PICK.member=''; PICK.rel='self'; draw(); }; });
+  [].forEach.call(document.querySelectorAll('[data-hhnew]'),function(e){ e.onclick=function(){ PICK.isNew=true; PICK.member=''; PICK.rel='self'; PICK.owner=''; PICK.ownerName=''; PICK.fn=''; draw(); }; });
   [].forEach.call(document.querySelectorAll('[data-rl]'),function(e){ e.onclick=function(){ PICK.rel=(e.getAttribute('data-rl')==='self'?'self':'son'); draw(); }; });
   [].forEach.call(document.querySelectorAll('[data-rr]'),function(e){ e.onclick=function(){ PICK.rel=e.getAttribute('data-rr'); draw(); }; });
+  [].forEach.call(document.querySelectorAll('[data-own]'),function(e){ e.onclick=function(){ var v=e.getAttribute('data-own'); PICK.owner=v; PICK.ownerName=(v==='-'?'':v); PICK.ownerOrig=(v==='-'?'':v); draw(); }; });
+  if($('fOwn')) $('fOwn').oninput=function(){ PICK.ownerName=this.value; if($('fE')) $('fE').textContent=''; prevDraw(); };
+  if($('fFn')) $('fFn').oninput=function(){ PICK.fn=this.value; prevDraw(); };
+  prevDraw();
   if($('fRN')) $('fRN').oninput=function(){ PICK.relNote=this.value; };
   var dq=$('drQ'); if(dq){ dq.oninput=function(){ PICK.q=this.value; var p=this.selectionStart; draw(); var n=$('drQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }; }
   [].forEach.call(document.querySelectorAll('[data-sp]'),function(e){ e.onclick=function(){ PICK.spec=e.getAttribute('data-sp'); draw(); }; });
@@ -219,15 +246,24 @@ function send(){
   if(!PICK.date){ e.textContent=ERR.date; return; }
   var ph=curPhone();
   if(ph.length!==11){ e.textContent=ERR.phone; return; }
-  var hasHH=!!(PICK.phh&&PICK.phh.length && PICK.phhPhone===ph), name, rel='self', relNote='';
+  var hasHH=!!(PICK.phh&&PICK.phh.length && PICK.phhPhone===ph), name, rel='self', relNote='', ownerFix='';
   if(hasHH && PICK.member && !PICK.isNew){ name=PICK.member; }
   else {
-    name=($('fN')?$('fN').value:'').replace(/^\s+|\s+$/g,'');
-    if(!name4okOnline(name)){ e.textContent='اكتب اسمك رباعي (٤ أسماء على الأقل)'; return; }
+    var rl=(hasHH && PICK.isNew)? (PICK.rel||'self') : 'self';
+    if(hasHH && PICK.isNew && rl!=='self'){
+      if(!PICK.owner){ e.textContent='اختار إنت مين من المسجّلين على الرقم (صاحب الرقم)'; return; }
+      if(!name4okOnline(ownerVal())){ e.textContent='اكتب اسمك (صاحب الرقم) رباعي الأول — مش هينفع تضيف حد من غيره'; if($('fOwn')) $('fOwn').focus(); return; }
+    }
+    if(hasHH && PICK.isNew && REL_AUTO[rl]){ name=autoName(rl,ownerVal(),$('fFn')?$('fFn').value:''); if(!name){ e.textContent='اكتب '+fnLabel(rl); return; } }
+    else name=($('fN')?$('fN').value:'').replace(/^\s+|\s+$/g,'');
+    if(!name4okOnline(name)){ e.textContent='الاسم لازم يكون رباعي (٤ أسماء على الأقل)'; return; }
+    /* لو صاحب الرقم صحّح اسمه — نبلّغ العيادة في الملاحظة عشان تصلّحه عندها */
+    if(hasHH && PICK.isNew && rl!=='self'){ var ow=ownerVal().replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); if(ow!==PICK.ownerOrig) ownerFix='اسم صاحب الرقم: '+ow+(PICK.ownerOrig?' (مسجّل: '+PICK.ownerOrig+')':''); }
     if(hasHH){ rel=PICK.rel||'self'; if(rel==='other'){ relNote=($('fRN')?$('fRN').value:'').replace(/^\s+|\s+$/g,''); if(!relNote){ e.textContent='اكتب صلة القرابة'; return; } } }
   }
   b.disabled=true; e.textContent='';
-  call({a:'obook',dr:PICK.dr,svc:PICK.svc,date:PICK.date,name:name,phone:ph,note:$('fO').value,rel:rel,relNote:relNote},function(d){
+  var nt=$('fO').value; if(ownerFix) nt=(nt?nt+' · ':'')+ownerFix;
+  call({a:'obook',dr:PICK.dr,svc:PICK.svc,date:PICK.date,name:name,phone:ph,note:nt,rel:rel,relNote:relNote},function(d){
     if(!d.ok){
       b.disabled=false;
       if(d.e==='closed'){ e.textContent=whyText(d); return; }
@@ -326,8 +362,8 @@ function liveBox(v, num, sex){
   var g=dg(sex), rows=[], arrTxt;
   if(v.sorry) arrTxt='🔴 '+g.dr+' '+g.etzr+' النهاردة';
   else if(v.left) arrTxt='⚪ '+g.dr+' '+g.insa;
-  else if(v.arr) arrTxt='🟢 '+g.dr+' '+g.mawg+' — '+g.wasl+' '+hm(v.arr);
-  else arrTxt='🟡 '+g.dr+' لسه ما '+g.wslsh;
+  else if(v.arr) arrTxt='🟢 '+g.dr+' '+g.wasl+' الساعة '+hm(v.arr);
+  else arrTxt='🟡 '+g.dr+' لسه ما '+g.wslsh+(tstart(v.sched)?' — '+(sex==='m'?'معاده':'معادها')+' الساعة '+tstart(v.sched):'');
   rows.push(arrTxt);
   if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل لـ'+g.dr+'</b>');
   else if(v.mine==='خرج' || v.mine==='ما حضرش') rows.push('تم الكشف');
@@ -337,6 +373,7 @@ function liveBox(v, num, sex){
     if(v.ahead>0 && v.types && v.types.length) rows.push('<span class="meta">منهم: '+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+'</span>');
     if(v.serving) rows.push('<span class="meta">دلوقتي بيكشف رقم '+v.serving+'</span>');
   } else if(!v.arr && !v.sorry){
+    if(v.ahead<=0) rows.push('<span class="meta">إنت الأول — هتدخل أول ما '+g.dr+' '+g.tewsl+'</span>'); else
     rows.push('<span class="meta">قدامك '+v.ahead+' قبلك'+(v.types&&v.types.length?' ('+v.types.map(function(x){ return x.c+' '+x.n; }).join(' · ')+')':'')+' — هيبدأوا أول ما '+g.dr+' '+g.tewsl+'</span>');
   }
   return '<div class="note" style="margin:0 0 10px">'+rows.join('<br>')+'</div>';
