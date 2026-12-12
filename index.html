@@ -103,6 +103,8 @@ function whyText(d){
     default: return 'الحجز الأونلاين مقفول دلوقتي.';
   }
 }
+/* رسالة السكرتيرة للعملاء (وجهاز الاستقبال مقفول) */
+function ntc(n){ if(!n||!(n.at||n.text)) return ''; return '<div class="note" style="background:#fff6cf;border:1.5px solid #F3CD33">📣 '+(n.at?'تابع حالة حجزك ومعرفة دورك بعد الساعة <b>'+hm(n.at)+'</b>. ':'')+esc(n.text||'')+'</div>'; }
 function hm(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
 function call(o,cb){
   var done=false, t=setTimeout(function(){ if(!done){ done=true; cb({ok:0,e:'net'}); } },40000);
@@ -234,7 +236,7 @@ function personHtml(){
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
   call({a:'obhh',phone:ph},function(d){ PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.member=''; PICK.isNew=!PICK.phh.length; PICK.rel=''; PICK.relNote=''; PICK.owner=''; PICK.ownerName=''; PICK.fn=''; draw(); }); }
 function draw(){
-  var D=doc(), h=(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
+  var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
   if(!INFO.docs.length){
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
       '<p class="meta">لسه الدكاترة ما أكّدوش حضورهم النهاردة. جرّب تاني بعد شوية'+
@@ -384,10 +386,10 @@ function track(silent){
   LIVETRK=autoRefresh({ every:10000,
     load:function(done){ call({a:'obtrack',phone:ph},function(d){
       if(!d||!d.ok){ if(!shown && silent!==1){ shown=true; $('tOut').innerHTML='<div class="err">'+esc(ERR[(d||{}).e]||ERR.net)+'</div>'; } done('net'); return; } done(null,d); }); },
-    sig:function(d){ return JSON.stringify(d.list||[]); },
+    sig:function(d){ return JSON.stringify(d.list||[])+JSON.stringify(d.notice||null); },
     apply:function(d){ shown=true;
-      $('tOut').innerHTML= d.list.length? d.list.map(trCard).join('')+(d.list.some(function(x){ return x.st==='اتأكد'; })?'<p class="meta" style="margin-top:6px">💡 بنفس الرقم تقدر تحجز لأي حد من أسرتك.</p>':'')
-        : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>'; } });
+      $('tOut').innerHTML= ntc(d.notice)+(d.list.length? d.list.map(trCard).join('')+(d.list.some(function(x){ return x.st==='اتأكد'; })?'<p class="meta" style="margin-top:6px">💡 بنفس الرقم تقدر تحجز لأي حد من أسرتك.</p>':'')
+        : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>'); } });
 }
 /* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
 function fpSvgMini(p, hid){
@@ -438,7 +440,8 @@ function liveBox(v, num, sex){
   else if(v.arr) arrTxt='🟢 '+g.dr+' '+g.wasl+' الساعة '+hm(v.arr);
   else arrTxt='🟡 '+g.dr+' لسه ما '+g.wslsh+(tstart(v.sched)?' — '+(sex==='m'?'معاده':'معادها')+' الساعة '+tstart(v.sched):'');
   rows.push(arrTxt);
-  if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل لـ'+g.dr+'</b>');
+  if(v.mine==='فاته دوره') rows.push('⚠️ <b>دورك جه وإنت مكنتش موجود</b> — أول ما توصل بلّغ الاستقبال علشان يسجّلوا حضورك تاني ويحددوا إمتى تدخل.');
+  else if(v.mine==='جوه') rows.push('🔵 <b>دورك دلوقتي — اتفضل لـ'+g.dr+'</b>');
   else if(v.mine==='خرج' || v.mine==='ما حضرش') rows.push('تم الكشف');
   else if(v.arr && !v.left && !v.sorry){
     if(v.ahead<=0) rows.push('✅ إنت التالي');
