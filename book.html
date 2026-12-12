@@ -111,6 +111,11 @@ function tstart(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) retur
 var INFO=null, PICK={dr:'',svc:'',date:'',q:'',spec:'',_scroll:false};
 try{ $('tP').value=localStorage.getItem('obph')||''; }catch(e){}
 if(!EXEC){ $('main').innerHTML='<div class="done"><div class="ic">🔗</div><b>الرابط ناقص</b><p class="meta">افتح الصفحة من الرابط اللي العيادة بعتته كامل.</p></div>'; return; }
+/* عدّ الزوار: رقم عشوائي ثابت للمتصفح بيتبعت كل ١٠ ثواني طول ما الصفحة ظاهرة */
+var VID=''; try{ VID=localStorage.getItem('rvid')||''; }catch(e){}
+if(!/^[a-z0-9]{6,24}$/.test(VID)){ VID=(Date.now().toString(36)+Math.random().toString(36).slice(2,10)).replace(/[^a-z0-9]/g,'').slice(0,20); try{ localStorage.setItem('rvid',VID); }catch(e){} }
+function vping(){ if(document.hidden) return; call({a:'vping',vid:VID},function(){}); }
+vping(); setInterval(vping,10000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) vping(); });
 call({a:'obinfo'},function(d){
   if(!d.ok){ $('main').innerHTML='<div class="done"><b>'+esc(ERR[d.e]||ERR.net)+'</b></div>'; return; }
   INFO=d; var cl=d.cl||{};
