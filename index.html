@@ -462,6 +462,36 @@ setInterval(function(){ var e=$('rfAge'); if(e) e.textContent=ageTxt(); },1000);
 $('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.now(); else track(); };
 })();
 </script>
-<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<!-- زرار «ثبّت التطبيق»: بيظهر كل مرة لحد ما يتثبّت، وبعد التثبيت (أو لو الصفحة مفتوحة كتطبيق) مش بيظهر تاني -->
+<style>
+#pwaBar{position:fixed;left:10px;right:10px;bottom:12px;z-index:9999;display:none;align-items:center;gap:10px;background:#fff;border:2px solid #F3CD33;border-radius:16px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-family:inherit;direction:rtl;max-width:520px;margin:0 auto}
+#pwaBar b{font-size:15px}#pwaBar small{display:block;color:#7a6a3a;font-size:12.5px;margin-top:2px}
+#pwaBar .pgo{border:0;border-radius:12px;padding:10px 14px;background:#F3CD33;color:#2b2b2b;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+#pwaBar .px{border:0;background:none;font-size:20px;color:#999;cursor:pointer;padding:4px 6px}
+</style>
+<div id="pwaBar"><span style="font-size:26px">📲</span><div style="flex:1"><b>ثبّت التطبيق على موبايلك</b><small id="pwaHint">بيفتح أسرع من أيقونة على الشاشة الرئيسية</small></div><button class="pgo" id="pwaGo" type="button">تثبيت</button><button class="px" id="pwaX" type="button" aria-label="إخفاء">✕</button></div>
+<script>
+(function(){
+  var bar=document.getElementById('pwaBar'); if(!bar) return;
+  var ua=navigator.userAgent||'';
+  var installed=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  var desktopApp=/Electron/i.test(ua) || /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+  if(installed||desktopApp) return;                       /* متثبّت أو جهاز العيادة نفسه: مفيش زرار */
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register(document.documentElement.getAttribute('data-sw')||'sw.js').catch(function(){}); }catch(e){} }
+  var evt=null, ios=/iphone|ipad|ipod/i.test(ua) && !/crios|fxios/i.test(ua);
+  function show(){ bar.style.display='flex'; }
+  document.getElementById('pwaX').onclick=function(){ bar.style.display='none'; };   /* إخفاء للزيارة دي بس — بيرجع المرة الجاية */
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); evt=e; show(); });
+  window.addEventListener('appinstalled',function(){ bar.style.display='none'; evt=null; });
+  document.getElementById('pwaGo').onclick=function(){
+    if(evt){ evt.prompt(); evt.userChoice.then(function(r){ if(r&&r.outcome==='accepted') bar.style.display='none'; evt=null; }); return; }
+    if(ios){ document.getElementById('pwaHint').innerHTML='دوس على زرار المشاركة <b>⬆️</b> تحت، وبعدين <b>«إضافة إلى الشاشة الرئيسية»</b>'; return; }
+    document.getElementById('pwaHint').textContent='من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';
+  };
+  if(ios) show();                                          /* آيفون: مفيش زرار تلقائي، بنعرض الشرح */
+  else setTimeout(function(){ if(!evt) show(); },4000);   /* لو المتصفح ما بعتش طلب التثبيت، بنعرض الشرح اليدوي */
+})();
+</script>
+
 </body>
 </html>
