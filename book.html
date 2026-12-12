@@ -204,7 +204,7 @@ function personHtml(){
   if(known && !hasHH){
     h+='<label class="l">الحجز ده لمين؟</label><div class="chips"><button type="button" class="chip'+(PICK.rel==='self'?' on':'')+'" data-rl="self">👤 ليا أنا</button><button type="button" class="chip'+((PICK.rel&&PICK.rel!=='self')?' on':'')+'" data-rl="other">👥 لحد من أسرتي</button></div>';
     if(PICK.rel && PICK.rel!=='self'){
-      h+='<label class="l">اسمك إنت (صاحب الرقم) رباعي</label><div id="fOwnW" class="note" style="margin:6px 0;border-color:#e0a800;background:#fff8e1">⚠️ اكتب اسمك رباعي الأول — هيتفتحلك ملف باسمك والحجز يتحمّل عليه</div>'+
+      h+='<label class="l">اسمك إنت (صاحب الرقم) رباعي</label><div id="fOwnW" class="note" style="margin:6px 0;border-color:#e0a800;background:#fff8e1">⚠️ اكتب اسمك رباعي الأول — وأفراد أسرتك هيظهروا على رقمك</div>'+
         '<input id="fOwn" autocomplete="off" placeholder="اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
       h+='<label class="l">صلته بيك</label><div class="chips">'+REL_ONLINE.map(function(r){ return '<button type="button" class="chip'+(PICK.rel===r[0]?' on':'')+'" data-rr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>';
       if(PICK.rel==='other') h+='<input id="fRN" placeholder="اكتب صلة القرابة" value="'+esc(PICK.relNote||'')+'">';
