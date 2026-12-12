@@ -42,10 +42,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 .p-new{background:var(--warnbg);color:var(--warn)}.p-ok{background:var(--okbg);color:var(--ok)}.p-no{background:var(--badbg);color:var(--bad)}
 .ld{text-align:center;color:var(--muted);padding:30px}
 .note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
-.rfbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:2px solid var(--yel);padding:10px 12px;box-shadow:0 4px 12px -6px rgba(185,147,0,.5)}
-.rfbtn{width:100%;border:0;border-radius:14px;padding:13px;background:linear-gradient(180deg,#FCDE55,var(--yel));color:#2b2b2b;font-weight:800;font-size:17px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 4px 0 var(--pri2),0 8px 14px -6px rgba(185,147,0,.4)}
-.rfbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 0 var(--pri2)}
-.rfnote{background:#FFF3D6;border:1.5px solid #E6B800;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;color:#7a5c00;text-align:center;margin-top:9px}
+.rfbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:2px solid var(--yel);padding:6px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 8px -6px rgba(185,147,0,.5)}
+.rfbtn{border:1.5px solid #E6B800;border-radius:999px;padding:5px 12px;background:#FFF6CC;color:#5a4500;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.rfbtn:active{transform:translateY(1px)}
+.rfnote{font-size:12.5px;color:#7a6a3a;flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
 .chip.on{background:var(--yel);border-color:var(--pri2);color:#2b2b2b}
@@ -57,8 +57,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 <body>
 <header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
 <div class="rfbar">
-  <button class="rfbtn" onclick="location.reload()">🔄 حدّث الصفحة</button>
-  <div class="rfnote">⚠️ مهم: قبل ما تحجز أو تتابع دورك — اضغط «🔄 حدّث الصفحة» الأول عشان تشوف آخر المواعيد والدكاترة المتاحين النهارده.</div>
+  <div class="rfnote" id="rfAge">🔄 الصفحة بتتحدّث لوحدها</div>
+  <button class="rfbtn" id="rfNow" type="button">🔄 حدّث دلوقتي</button>
 </div>
 <div class="wrap">
   <div class="card" style="border:2px solid var(--yel)"><h2>📍 تابع حالة حجزك</h2><p class="meta">اكتب رقم تليفونك اللي حجزت بيه — وهتشوف دورك وحالة الدكتور (بيتحدّث تلقائي).</p>
@@ -105,6 +105,34 @@ function call(o,cb){
     .then(function(r){ return r.json(); }).then(function(d){ if(done) return; done=true; clearTimeout(t); cb(d||{ok:0,e:'net'}); })
     .catch(function(){ if(done) return; done=true; clearTimeout(t); cb({ok:0,e:'net'}); });
 }
+/* تحديث تلقائي: نداء واحد في المرة (والعلامة ما تعلقش أكتر من ٣٠ث)، مش والصفحة في الخلفية،
+   فوري لما الزائر يرجع، تهدئة لو النت فيه مشكلة، ورسم بس لو حاجة اتغيّرت */
+function autoRefresh(o){
+  var every=o.every||10000, busy=false, busyAt=0, last=null, okAt=0, fails=0, timer=null, stopped=false;
+  function tick(force){
+    if(stopped) return;
+    if(!force && document.hidden) return;
+    if(busy && Date.now()-busyAt<30000) return;
+    busy=true; busyAt=Date.now(); var mine=busyAt;
+    o.load(function(err,data){
+      if(mine!==busyAt) return;
+      busy=false;
+      if(err||!data){ fails++; schedule(); return; }
+      fails=0; okAt=Date.now();
+      var sg=o.sig(data);
+      if(sg!==last){ var first=(last===null); last=sg; var y=window.scrollY; o.apply(data,first); window.scrollTo(0,y); }
+      schedule();
+    });
+  }
+  function schedule(){ clearTimeout(timer); if(stopped) return; var w=fails? Math.min(every*Math.pow(2,fails),120000) : every; timer=setTimeout(function(){ tick(false); },w); }
+  function onBack(){ if(!document.hidden) tick(true); }
+  document.addEventListener('visibilitychange',onBack); window.addEventListener('focus',onBack);
+  window.addEventListener('online',function(){ fails=0; tick(true); });
+  window.addEventListener('pageshow',function(e){ if(e.persisted) tick(true); });
+  tick(true);
+  return { now:function(){ fails=0; tick(true); }, stop:function(){ stopped=true; clearTimeout(timer); },
+    lastOk:function(){ return okAt; }, reset:function(){ last=null; }, failing:function(){ return fails>0; } };
+}
 function dl(ds){ var p=ds.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return DAYS[d.getDay()]+' '+(+p[2])+' '+MON[+p[1]-1]; }
 function tl(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/); if(!m) return '';
   var f=function(h,mi){ h=+h; return (h%12||12)+(mi!=='00'?':'+mi:'')+(h<12?' ص':' م'); }; return 'من '+f(m[1],m[2])+' لـ '+f(m[3],m[4]); }
@@ -117,7 +145,14 @@ var VID=''; try{ VID=localStorage.getItem('rvid')||''; }catch(e){}
 if(!/^[a-z0-9]{6,24}$/.test(VID)){ VID=(Date.now().toString(36)+Math.random().toString(36).slice(2,10)).replace(/[^a-z0-9]/g,'').slice(0,20); try{ localStorage.setItem('rvid',VID); }catch(e){} }
 function vping(){ if(document.hidden) return; call({a:'vping',vid:VID},function(){}); }
 vping(); setInterval(vping,10000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) vping(); });
-call({a:'obinfo'},function(d){
+var INFO_PEND=null;
+function typing(){ var a=document.activeElement; return !!(a && $('main') && $('main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
+var LIVEINFO=autoRefresh({ every:60000,
+  load:function(done){ call({a:'obinfo'},function(d){ if(!d||!d.ok){ if(!INFO) done(null,d||{ok:0,e:'net'}); else done('net'); return; } done(null,d); }); },
+  sig:function(d){ return JSON.stringify(d); },
+  apply:function(d,first){ if(!first && typing()){ INFO_PEND=d; return; } infoApply(d,first); } });
+document.addEventListener('focusout',function(){ setTimeout(function(){ if(INFO_PEND && !typing()){ var d=INFO_PEND; INFO_PEND=null; infoApply(d,false); } },150); });
+function infoApply(d,first){
   if(!d.ok){ $('main').innerHTML='<div class="done"><b>'+esc(ERR[d.e]||ERR.net)+'</b></div>'; return; }
   INFO=d; var cl=d.cl||{};
   $('hN').textContent=cl.name||'احجز ميعادك'; $('hS').textContent=(cl.phone?'تليفون العيادة '+cl.phone:'')+(cl.addr?' · '+cl.addr:'');
@@ -126,9 +161,11 @@ call({a:'obinfo'},function(d){
   if(!d.open){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>'+esc(whyText(d))+'</b>'+
     (cl.phone?'<p class="meta">تقدر تحجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+
     '<p class="meta" style="margin-top:6px">ولو عندك حجز قبل كده، تابعه من فوق 👆</p></div>'; return; }
+  if(PICK.dr && !doc()){ PICK.dr=''; PICK.svc=''; PICK.date=''; }   /* الدكتور اللي كان مختاره مبقاش متاح */
+  if(PICK.dr && PICK.date && !doc().days.some(function(x){ return x.d===PICK.date; })) PICK.date='';
   if(d.docs.length===1) PICK.dr=d.docs[0].id;
   draw();
-});
+}
 function doc(){ for(var i=0;i<INFO.docs.length;i++) if(String(INFO.docs[i].id)===String(PICK.dr)) return INFO.docs[i]; return null; }
 var REL_ONLINE=[['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت'],['other','قريب آخر']];
 function name4okOnline(s){ return String(s||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').split(' ').filter(function(w){ return w.length>=2; }).length>=4; }
@@ -300,21 +337,23 @@ function waitSeen(id, D, svc, date, ph){
   };
   ask();
 }
-var TRK_TIMER=null;
+var TRK_TIMER_UNUSED=null;
+var LIVETRK=null, TRK_PH='';
 function track(silent){
-  var ph=$('tP').value.replace(/\D/g,''); if(!ph){ if(TRK_TIMER){ clearTimeout(TRK_TIMER); TRK_TIMER=null; } return; }
+  var ph=$('tP').value.replace(/\D/g,'');
+  if(LIVETRK && ph!==TRK_PH){ LIVETRK.stop(); LIVETRK=null; }
+  if(!ph){ return; }
+  if(LIVETRK){ LIVETRK.now(); return; }
+  TRK_PH=ph; var shown=false;
   if(silent!==1) $('tOut').innerHTML='<div class="ld">بدوّر…</div>';
-  call({a:'obtrack',phone:ph},function(d){
-    if(!d.ok){ if(silent!==1) $('tOut').innerHTML='<div class="err">'+esc(ERR[d.e]||ERR.net)+'</div>'; }
-    else {
+  LIVETRK=autoRefresh({ every:10000,
+    load:function(done){ call({a:'obtrack',phone:ph},function(d){
+      if(!d||!d.ok){ if(!shown && silent!==1){ shown=true; $('tOut').innerHTML='<div class="err">'+esc(ERR[(d||{}).e]||ERR.net)+'</div>'; } done('net'); return; } done(null,d); }); },
+    sig:function(d){ return JSON.stringify(d.list||[]); },
+    apply:function(d){ shown=true;
       try{ localStorage.setItem('obph',ph); }catch(x){}
-      $('tOut').innerHTML= d.list.length? ('<div class="meta" style="margin:4px 0 8px">بيتحدّث تلقائي 🔄</div>'+d.list.map(trCard).join(''))
-        : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>';
-    }
-    /* تحديث تلقائي كل ١٥ ثانية طول ما فيه رقم — عشان حالة الدور والدكتور تبان صح لحظيًا */
-    if(TRK_TIMER) clearTimeout(TRK_TIMER);
-    TRK_TIMER=setTimeout(function(){ track(1); }, 7000);
-  });
+      $('tOut').innerHTML= d.list.length? d.list.map(trCard).join('')
+        : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>'; } });
 }
 /* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
 function fpSvgMini(p, hid){
@@ -381,8 +420,12 @@ function liveBox(v, num, sex){
 $('tGo').onclick=function(){ track(); };
 /* لو فيه رقم محفوظ، نعرض حالته ونحدّث تلقائي على طول */
 try{ if($('tP').value && $('tP').value.replace(/\D/g,'').length>=10) setTimeout(function(){ track(1); },1200); }catch(e){}
-/* رد العيادة بيظهر لوحده: بنعيد السؤال كل ٣٠ ثانية طول ما الصفحة مفتوحة وفيه رقم متكتب */
-setInterval(function(){ if(!document.hidden && $('tP') && $('tP').value.replace(/\D/g,'') && $('tOut') && $('tOut').innerHTML) track(1); },12000);
+/* «آخر تحديث من كام ثانية» + زرار «حدّث دلوقتي» — حساب محلي بس */
+function ageTxt(){ var t=Math.max(LIVEINFO?LIVEINFO.lastOk():0, LIVETRK?LIVETRK.lastOk():0); if(!t) return '🔄 الصفحة بتتحدّث لوحدها';
+  var s=Math.round((Date.now()-t)/1000), bad=(LIVETRK&&LIVETRK.failing())||(LIVEINFO&&LIVEINFO.failing());
+  return (bad?'⚠️ مشكلة في النت — بنحاول تاني · ':'🔄 بتتحدّث لوحدها · ')+'آخر تحديث '+(s<5?'دلوقتي':s<60?'من '+s+' ثانية':'من '+Math.round(s/60)+' دقيقة'); }
+setInterval(function(){ var e=$('rfAge'); if(e) e.textContent=ageTxt(); },1000);
+$('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.now(); else track(); };
 })();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
