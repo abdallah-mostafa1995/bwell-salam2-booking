@@ -28,6 +28,11 @@ label.l{display:block;font-weight:700;font-size:13.5px;color:var(--muted);margin
 input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+#tP,#fP{animation:phglow 1.3s ease-in-out infinite;border-color:#E6B800}
+@keyframes phglow{0%,100%{box-shadow:0 0 0 2px rgba(245,196,0,.35),0 0 4px 1px rgba(245,196,0,.25)}50%{box-shadow:0 0 0 3px #F5C400,0 0 18px 6px rgba(245,196,0,.7)}}
+.need{outline:3px solid #E53935;outline-offset:3px;border-radius:12px;animation:needb .5s ease-in-out 3}
+@keyframes needb{50%{outline-color:#FFB4A9}}
+.srch{color:#7a6a3a;font-weight:700}
 .opt{border:1.5px solid var(--line);border-radius:13px;padding:9px 10px;background:#fff;cursor:pointer;text-align:center}
 .opt b{display:block;font-size:14.5px}.opt small{color:var(--muted);font-size:12px}
 .opt.on{border-color:var(--yel);background:var(--soft);box-shadow:0 0 0 2px var(--yel) inset}
@@ -62,7 +67,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri)}
 </div>
 <div class="wrap">
   <div class="card" style="border:2px solid var(--yel)"><h2>📍 تابع حالة حجزك</h2><p class="meta">اكتب رقم تليفونك اللي حجزت بيه — وهتشوف دورك وحالة الدكتور (بيتحدّث تلقائي).</p>
-    <input id="tP" inputmode="tel" class="ltr" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;margin-top:8px">
+    <input id="tP" autocomplete="off" name="trk_x" inputmode="tel" class="ltr" placeholder="01xxxxxxxxx" style="direction:ltr;text-align:right;margin-top:8px">
     <button class="btn out" id="tGo">تابع حالة حجزك ودورك</button><div id="tOut"></div></div>
   <div id="main" class="card"><div class="ld">جاري التحميل…</div></div>
 </div>
@@ -137,7 +142,7 @@ function tl(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d
   var f=function(h,mi){ h=+h; return (h%12||12)+(mi!=='00'?':'+mi:'')+(h<12?' ص':' م'); }; return 'من '+f(m[1],m[2])+' لـ '+f(m[3],m[4]); }
 function tstart(t){ var m=String(t||'').match(/(\d{1,2}):(\d{2})/); if(!m) return ''; var h=+m[1],mi=m[2]; return (h%12||12)+(mi!=='00'?':'+mi:'')+(h<12?' ص':' م'); }
 var INFO=null, PICK={dr:'',svc:'',date:'',q:'',spec:'',_scroll:false};
-try{ $('tP').value=localStorage.getItem('obph')||''; }catch(e){}
+try{ localStorage.removeItem('obph'); }catch(e){}   /* سرية: خانات الرقم ما بتحتفظش بأي رقم */
 if(!EXEC){ $('main').innerHTML='<div class="done"><div class="ic">🔗</div><b>الرابط ناقص</b><p class="meta">افتح الصفحة من الرابط اللي العيادة بعتته كامل.</p></div>'; return; }
 /* عدّ الزوار: رقم عشوائي ثابت للمتصفح بيتبعت كل ١٠ ثواني طول ما الصفحة ظاهرة */
 var VID=''; try{ VID=localStorage.getItem('rvid')||''; }catch(e){}
@@ -184,8 +189,9 @@ function prevDraw(){ var el=$('fPrev'); if(!el) return; var nm=autoName(PICK.rel
 function curPhone(){ var fp=$('fP'); var v=fp?fp.value:(PICK.phone||''); return String(v).replace(/[٠-٩]/g,function(x){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(x); }).replace(/\D/g,''); }
 function hhHtml(){
   var ph=curPhone();
-  if(ph.length!==11 || PICK.phhPhone!==ph) return '';
-  if(!PICK.phh || !PICK.phh.length) return '<div class="note" style="margin:6px 0">رقم جديد — هنفتح حساب جديد. اكتب اسمك رباعي تحت.</div>';
+  if(ph.length!==11) return '';
+  if(PICK.phhPhone!==ph) return '<div class="note srch" style="margin:6px 0">⏳ جاري البحث عن الرقم…</div>';
+  if(!PICK.phh || !PICK.phh.length) return '<div class="note" style="margin:6px 0">رقم جديد — أول مرة تحجز بالرقم ده.</div>';
   return '<label class="l">مين اللي بيكشف؟ (المسجّلين على الرقم)</label><div class="opts">'+
     PICK.phh.map(function(m){ return '<div class="opt'+((PICK.member===m.name&&!PICK.isNew)?' on':'')+'" data-hh="'+esc(m.name)+'"><b>'+esc(m.name)+'</b></div>'; }).join('')+
     '<div class="opt'+(PICK.isNew?' on':'')+'" data-hhnew="1"><b>➕ فرد جديد</b></div></div>';
@@ -194,6 +200,19 @@ function personHtml(){
   var ph=curPhone(), known=(ph.length===11 && PICK.phhPhone===ph), hasHH=!!(PICK.phh&&PICK.phh.length);
   if(known && hasHH && PICK.member && !PICK.isNew) return '<div class="note" style="margin:6px 0">الكشف لـ <b>'+esc(PICK.member)+'</b></div>';
   var h='';
+  /* رقم جديد: الحجز ليه هو ولا لحد من أسرته؟ */
+  if(known && !hasHH){
+    h+='<label class="l">الحجز ده لمين؟</label><div class="chips"><button type="button" class="chip'+(PICK.rel==='self'?' on':'')+'" data-rl="self">👤 ليا أنا</button><button type="button" class="chip'+((PICK.rel&&PICK.rel!=='self')?' on':'')+'" data-rl="other">👥 لحد من أسرتي</button></div>';
+    if(PICK.rel && PICK.rel!=='self'){
+      h+='<label class="l">اسمك إنت (صاحب الرقم) رباعي</label><div id="fOwnW" class="note" style="margin:6px 0;border-color:#e0a800;background:#fff8e1">⚠️ اكتب اسمك رباعي الأول — هيتفتحلك ملف باسمك والحجز يتحمّل عليه</div>'+
+        '<input id="fOwn" autocomplete="off" placeholder="اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
+      h+='<label class="l">صلته بيك</label><div class="chips">'+REL_ONLINE.map(function(r){ return '<button type="button" class="chip'+(PICK.rel===r[0]?' on':'')+'" data-rr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>';
+      if(PICK.rel==='other') h+='<input id="fRN" placeholder="اكتب صلة القرابة" value="'+esc(PICK.relNote||'')+'">';
+      if(REL_AUTO[PICK.rel]) h+='<label class="l">'+fnLabel(PICK.rel)+'</label><input id="fFn" autocomplete="off" placeholder="'+(PICK.rel==='father'?'الاسم الرابع':'الاسم الأول')+'" value="'+esc(PICK.fn||'')+'"><div id="fPrev" class="note" style="margin:6px 0"></div>';
+      else h+='<label class="l">اسمه رباعي</label><input id="fN" autocomplete="off" placeholder="اكتب اسمه رباعي">';
+    } else if(PICK.rel==='self') h+='<label class="l">الاسم بالكامل</label><input id="fN" autocomplete="off" placeholder="اكتب اسمك رباعي">';
+    return h;
+  }
   if(known && hasHH && PICK.isNew){
     h+='<label class="l">بتكشف لمين؟</label><div class="chips"><button type="button" class="chip'+(PICK.rel==='self'?' on':'')+'" data-rl="self">👤 لنفسي</button><button type="button" class="chip'+((PICK.rel&&PICK.rel!=='self')?' on':'')+'" data-rl="other">👥 لفرد تاني</button></div>';
     if(PICK.rel && PICK.rel!=='self'){ h+='<div class="chips">'+REL_ONLINE.map(function(r){ return '<button type="button" class="chip'+(PICK.rel===r[0]?' on':'')+'" data-rr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>'; if(PICK.rel==='other') h+='<input id="fRN" placeholder="اكتب صلة القرابة" value="'+esc(PICK.relNote||'')+'">';
@@ -212,7 +231,7 @@ function personHtml(){
   return h;
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
-  call({a:'obhh',phone:ph},function(d){ PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.member=''; PICK.isNew=!PICK.phh.length; PICK.rel=(PICK.phh.length?'':'self'); PICK.relNote=''; draw(); }); }
+  call({a:'obhh',phone:ph},function(d){ PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.member=''; PICK.isNew=!PICK.phh.length; PICK.rel=''; PICK.relNote=''; PICK.owner=''; PICK.ownerName=''; PICK.fn=''; draw(); }); }
 function draw(){
   var D=doc(), h=(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
   if(!INFO.docs.length){
@@ -242,7 +261,7 @@ function draw(){
     h+='<label class="l">اليوم</label>'+(D.days.length? '<div class="opts">'+D.days.map(function(x){
       return '<div class="opt'+(x.d===PICK.date?' on':'')+'" data-dt="'+x.d+'"><b>'+dl(x.d)+'</b>'+(x.t?'<small>'+tl(x.t)+'</small>':'')+'</div>'; }).join('')+'</div>'
       : '<p class="meta">مفيش أيام متاحة دلوقتي — كلّم العيادة.</p>');
-    h+='<label class="l">رقم التليفون</label><input id="fP" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
+    h+='<label class="l">رقم التليفون</label><input id="fP" autocomplete="off" name="bk_x" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
        '<div id="fHH">'+hhHtml()+'</div>'+
        '<div id="fPerson">'+personHtml()+'</div>'+
        '<label class="l">ملاحظة (اختياري)</label><input id="fO" placeholder="مثلًا: متابعة بعد عملية">'+
@@ -253,10 +272,8 @@ function draw(){
   var keep={}; ['fN','fP','fO','drQ','fOwn','fFn'].forEach(function(k){ if($(k)) keep[k]=$(k).value; });
   $('main').innerHTML=h;
   ['fN','fP','fO','drQ','fOwn','fFn'].forEach(function(k){ if($(k) && keep[k]) $(k).value=keep[k]; });
-  try{ if($('fP') && !$('fP').value) $('fP').value=localStorage.getItem('obph')||''; }catch(e){}
   (function(){ var fp=$('fP'); if(!fp) return;
-    try{ if(!fp.value) fp.value=localStorage.getItem('obph')||''; }catch(e){}
-    fp.addEventListener('input',function(){ clearTimeout(fp.__nt); fp.__nt=setTimeout(loadHH,500); });
+    fp.addEventListener('input',function(){ clearTimeout(fp.__nt); var hh=$('fHH'); if(hh) hh.innerHTML=hhHtml(); fp.__nt=setTimeout(loadHH,400); });
     if(curPhone().length===11 && PICK.phhPhone!==curPhone()) loadHH();
   })();
   [].forEach.call(document.querySelectorAll('[data-hh]'),function(e){ e.onclick=function(){ PICK.member=e.getAttribute('data-hh'); PICK.isNew=false; draw(); }; });
@@ -276,40 +293,56 @@ function draw(){
   if($('fGo')) $('fGo').onclick=send;
   if(PICK._scroll && $('bform')){ PICK._scroll=0; try{ $('bform').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
 }
+/* ينزّل الزائر لأول حاجة ناقصة وينوّرها */
+function goTo(sel,msg){ var e=$('fE'); if(e) e.textContent=msg||''; var el=document.querySelector(sel); if(!el) return;
+  var box=el.closest('.opts')||el.closest('.chips')||el; try{ box.scrollIntoView({behavior:'smooth',block:'center'}); }catch(x){}
+  box.classList.add('need'); setTimeout(function(){ box.classList.remove('need'); },2600);
+  if(/^(INPUT|TEXTAREA)$/.test(el.tagName)) setTimeout(function(){ try{ el.focus({preventScroll:true}); }catch(x){ el.focus(); } },400); }
+function trimS(v){ return String(v||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); }
 function send(){
   var D=doc(), b=$('fGo'), e=$('fE');
-  if(D.svc.length && !PICK.svc){ e.textContent=ERR.svc; return; }
-  if(!PICK.date){ e.textContent=ERR.date; return; }
+  if(!D) return goTo('[data-dr]','اختار الدكتور الأول');
+  if(D.svc.length && !PICK.svc) return goTo('[data-sv]','اختار الخدمة (مثلًا: كشف، استشارة)');
+  if(!PICK.date) return goTo('[data-dt]','اختار اليوم');
   var ph=curPhone();
-  if(ph.length!==11){ e.textContent=ERR.phone; return; }
-  var hasHH=!!(PICK.phh&&PICK.phh.length && PICK.phhPhone===ph), name, rel='self', relNote='', ownerFix='';
+  if(ph.length!==11) return goTo('#fP',ERR.phone);
+  if(PICK.phhPhone!==ph){ loadHH(); return goTo('#fP','⏳ لسه بندوّر على الرقم — ثانية واحدة وجرّب تاني'); }
+  var hasHH=!!(PICK.phh&&PICK.phh.length), name='', rel='self', relNote='', owner='', ownerFix='';
   if(hasHH && PICK.member && !PICK.isNew){ name=PICK.member; }
   else {
-    var rl=(hasHH && PICK.isNew)? (PICK.rel||'self') : 'self';
-    if(hasHH && PICK.isNew && rl!=='self'){
-      if(!PICK.owner){ e.textContent='اختار إنت مين من المسجّلين على الرقم (صاحب الرقم)'; return; }
-      if(!name4okOnline(ownerVal())){ e.textContent='اكتب اسمك (صاحب الرقم) رباعي الأول — مش هينفع تضيف حد من غيره'; if($('fOwn')) $('fOwn').focus(); return; }
-    }
-    if(hasHH && PICK.isNew && REL_AUTO[rl]){ name=autoName(rl,ownerVal(),$('fFn')?$('fFn').value:''); if(!name){ e.textContent='اكتب '+fnLabel(rl); return; } }
-    else name=($('fN')?$('fN').value:'').replace(/^\s+|\s+$/g,'');
-    if(!name4okOnline(name)){ e.textContent='الاسم لازم يكون رباعي (٤ أسماء على الأقل)'; return; }
-    /* لو صاحب الرقم صحّح اسمه — نبلّغ العيادة في الملاحظة عشان تصلّحه عندها */
-    if(hasHH && PICK.isNew && rl!=='self'){ var ow=ownerVal().replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); if(ow!==PICK.ownerOrig) ownerFix='اسم صاحب الرقم: '+ow+(PICK.ownerOrig?' (مسجّل: '+PICK.ownerOrig+')':''); }
-    if(hasHH){ rel=PICK.rel||'self'; if(rel==='other'){ relNote=($('fRN')?$('fRN').value:'').replace(/^\s+|\s+$/g,''); if(!relNote){ e.textContent='اكتب صلة القرابة'; return; } } }
+    if(hasHH && !PICK.isNew) return goTo('[data-hh]','اختار مين اللي هيكشف من المسجّلين على الرقم، أو «➕ فرد جديد»');
+    if(!PICK.rel) return goTo('[data-rl]','اختار الحجز ده لمين');
+    rel=PICK.rel;
+    if(rel!=='self'){
+      if(hasHH && !PICK.owner) return goTo('[data-own]','اختار إنت مين من المسجّلين على الرقم (صاحب الرقم)');
+      owner=trimS(ownerVal());
+      if(!name4okOnline(owner)) return goTo('#fOwn','اكتب اسمك (صاحب الرقم) رباعي الأول — مش هينفع تضيف حد من غيره');
+      if(rel==='other'){ relNote=trimS($('fRN')?$('fRN').value:''); if(!relNote) return goTo('#fRN','اكتب صلة القرابة'); }
+      if(REL_AUTO[rel]){ name=autoName(rel,owner,$('fFn')?$('fFn').value:''); if(!name) return goTo('#fFn','اكتب '+fnLabel(rel)); }
+      else name=trimS($('fN')?$('fN').value:'');
+      if(hasHH && owner!==PICK.ownerOrig) ownerFix='اسم صاحب الرقم: '+owner+(PICK.ownerOrig?' (مسجّل: '+PICK.ownerOrig+')':'');
+    } else name=trimS($('fN')?$('fN').value:'');
+    if(!name4okOnline(name)) return goTo((rel!=='self'&&REL_AUTO[rel])?'#fFn':'#fN','الاسم لازم يكون رباعي (٤ أسماء على الأقل)');
   }
   b.disabled=true; e.textContent='';
   var nt=$('fO').value; if(ownerFix) nt=(nt?nt+' · ':'')+ownerFix;
-  call({a:'obook',dr:PICK.dr,svc:PICK.svc,date:PICK.date,name:name,phone:ph,note:nt,rel:rel,relNote:relNote},function(d){
-    if(!d.ok){
-      b.disabled=false;
-      if(d.e==='closed'){ e.textContent=whyText(d); return; }
-      e.textContent=ERR[d.e]||ERR.net; return;
-    }
-    try{ localStorage.setItem('obph',ph); }catch(x){} $('tP').value=ph;
-    /* الطلب اتكتب في الشيت — بس ما نقولش «وصل» غير لما جهاز العيادة يستقبله فعلاً */
-    $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';
-    waitSeen(d.id, D, PICK.svc, PICK.date, ph);
-  });
+  var rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,'');
+  var payload={a:'obook',dr:PICK.dr,svc:PICK.svc,date:PICK.date,name:name,phone:ph,note:nt,rel:rel,relNote:relNote,owner:owner,rid:rid};
+  var tries=0;
+  (function go(){
+    call(payload,function(d){
+      if(!d.ok && (d.e==='net'||d.e==='busy'||d.e==='err') && tries<2){ tries++; e.textContent='⏳ لسه بنبعت طلبك… (الشبكة بطيئة)'; setTimeout(go,1500*tries); return; }   /* نفس رقم الطلب — ما يتكررش */
+      if(!d.ok){
+        b.disabled=false;
+        if(d.e==='closed'){ e.textContent=whyText(d); return; }
+        e.textContent=ERR[d.e]||ERR.net; return;
+      }
+      $('tP').value=ph;
+      /* الطلب اتكتب في الشيت — بس ما نقولش «وصل» غير لما جهاز العيادة يستقبله فعلاً */
+      $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';
+      waitSeen(d.id, D, PICK.svc, PICK.date, ph);
+    });
+  })();
 }
 /* نفضل نسأل الشيت: جهاز العيادة شاف الطلب؟ لو ما شفهوش خلال المهلة → حاول تاني */
 function waitSeen(id, D, svc, date, ph){
@@ -318,7 +351,9 @@ function waitSeen(id, D, svc, date, ph){
     call({a:'obseen',id:id},function(d){
       if(d && d.ok && d.seen){
         $('main').innerHTML='<div class="done"><div class="ic">✅</div><b>طلبك وصل للعيادة</b><p>'+esc(D.name)+' · '+(svc?esc(svc)+' · ':'')+dl(date)+'</p>'+
-          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حالة حجزك» فوق 👆.</p><button class="btn out" id="again">حجز تاني</button></div>';
+          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حالة حجزك» فوق 👆.</p>'+
+          '<div class="note" style="margin:8px 0">💡 بنفس رقم تليفونك تقدر تحجز لأي حد من أسرتك (ابنك، بنتك، زوجتك…) — هيظهرولك كلهم على الرقم المرة الجاية.</div>'+
+          '<button class="btn out" id="again">حجز تاني</button></div>';
         $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
         track(); return;
       }
@@ -350,8 +385,7 @@ function track(silent){
       if(!d||!d.ok){ if(!shown && silent!==1){ shown=true; $('tOut').innerHTML='<div class="err">'+esc(ERR[(d||{}).e]||ERR.net)+'</div>'; } done('net'); return; } done(null,d); }); },
     sig:function(d){ return JSON.stringify(d.list||[]); },
     apply:function(d){ shown=true;
-      try{ localStorage.setItem('obph',ph); }catch(x){}
-      $('tOut').innerHTML= d.list.length? d.list.map(trCard).join('')
+      $('tOut').innerHTML= d.list.length? d.list.map(trCard).join('')+(d.list.some(function(x){ return x.st==='اتأكد'; })?'<p class="meta" style="margin-top:6px">💡 بنفس الرقم تقدر تحجز لأي حد من أسرتك.</p>':'')
         : '<p class="meta" style="margin-top:8px">مفيش حجوزات على الرقم ده. لو لسه باعت الطلب دلوقتي، استنى ثانية.</p>'; } });
 }
 /* راسم مخطط العيادة المصغّر (للعرض عند العميل، غرفته منوّرة) */
