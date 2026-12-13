@@ -74,6 +74,7 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .toast.e{background:var(--bad)}
 .empty{text-align:center;color:var(--muted);padding:18px 6px}
 #install{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;z-index:40}
+.busyp{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#2b2b2b;color:#fff;border-radius:20px;padding:7px 16px;font-weight:700;z-index:99;display:none}.busyp.on{display:block}.nbp{border:1.5px solid #eadfcb;border-radius:12px;padding:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -127,7 +128,12 @@ function call(o,cb){
     .then(function(r){ return r.json(); }).then(function(d){ if(done) return; done=true; clearTimeout(t); cb(d||{ok:0,e:'net'}); })
     .catch(function(){ if(done) return; done=true; clearTimeout(t); cb({ok:0,e:'net'}); });
 }
-function act(o,ok){ if(BUSY) return; BUSY=1; o.t=TOK; call(o,function(d){ BUSY=0; if(d&&d.ok){ ok&&ok(d); load(); } else { if(d&&d.e==='auth'){ logout(); } toast(ERR[d&&d.e]||('ما نفعش ('+(d&&d.e||'')+')'),1); load(); } }); }
+function busyPill(on){ var e=$('busyP'); if(!e){ e=document.createElement('div'); e.id='busyP'; e.className='busyp'; e.textContent='⏳ بيتسجّل…'; document.body.appendChild(e); } e.classList.toggle('on',!!on); }
+/* أي عملية: الزرار بيستنى رد الشيت — «تم» بتظهر بس لما الشيت يأكّد إنها اتسجّلت، والرد بيرجع معاه الحالة الجديدة (رحلة واحدة) */
+function act(o,ok,fail){ if(BUSY){ toast('استني العملية اللي قبلها تخلص',1); fail&&fail(); return; } BUSY=1; busyPill(1); o.t=TOK; o.sd=DAY||'';
+  call(o,function(d){ BUSY=0; busyPill(0);
+    if(d&&d.ok){ ok&&ok(d); if(d.st&&d.st.ok) apply(d.st); else load(); }
+    else { fail&&fail(d); if(d&&d.e==='auth'){ logout(); } toast(ERR[d&&d.e]||('ما اتسجّلش — جرّبي تاني ('+(d&&d.e||'')+')'),1); load(); } }); }
 function logout(){ TOK=''; LAST=0; localStorage.removeItem('deskt'); show(); try{ luTxt(); }catch(e){} }
 /* ===== التنبيه: صوت + اهتزاز + إشعار ===== */
 function beep(){ try{ var A=window.AudioContext||window.webkitAudioContext, c=new A(); [0,0.25,0.5].forEach(function(w){ var o=c.createOscillator(), g=c.createGain(); o.frequency.value=880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.25,c.currentTime+w); g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+w+0.2); o.start(c.currentTime+w); o.stop(c.currentTime+w+0.22); }); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
@@ -171,58 +177,97 @@ function drawReq(){
   [].forEach.call(document.querySelectorAll('[data-ok]'),function(b){ b.onclick=function(){ b.disabled=true; act({a:'deskob',id:b.getAttribute('data-ok'),act:'ok'},function(){ toast('اتأكد ✓ — الرقم هيتحدد أول ما الجهاز يفتح'); }); }; });
   [].forEach.call(document.querySelectorAll('[data-no]'),function(b){ b.onclick=function(){ var m=prompt('سبب الرفض (هيظهر للعميل):','معلش، المواعيد اتملت — كلّمنا على رقم العيادة'); if(m===null) return; b.disabled=true; act({a:'deskob',id:b.getAttribute('data-no'),act:'no',msg:m},function(){ toast('اترفض'); }); }; });
 }
-/* ===== حجز جديد (السكرتيرة بتحجز لحد كلّمها) ===== */
+/* ===== حجز جديد (السكرتيرة بتحجز لحد كلّمها — شخص أو أكتر على نفس الرقم) ===== */
 var NB={};
+function todayDocs(){ return ST.docs.filter(function(d){ return (d.todayT || d.conf || d.arr) && !d.sorry; }); }
+function maxFour(el){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
+  if(w.length>4) v=w.slice(0,4).join(' '); else if(w.length===4 && /\s$/.test(v)) v=w.join(' '); if(v!==el.value) el.value=v; }
+function nbRows(){
+  var d=docOf(NB.dr), sv=(d&&d.svc&&d.svc.length)? d.svc.map(function(s){ return s.n; }) : ['كشف'];
+  return NB.p.map(function(p,i){
+    return '<div class="nbp"><div class="row"><b class="grow">الشخص '+(i+1)+'</b>'+(i?'<button type="button" class="btn sm bad" data-prm="'+i+'">✕</button>':'')+'</div>'+
+      '<input class="n4" data-pn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name)+'">'+
+      '<div class="row" style="gap:6px;margin-top:6px"><select data-pr="'+i+'" class="grow">'+REL.map(function(r){ return '<option value="'+r[0]+'"'+(p.rel===r[0]?' selected':'')+'>'+r[1]+'</option>'; }).join('')+'</select>'+
+      '<select data-ps="'+i+'" class="grow">'+sv.map(function(n){ return '<option'+(p.svc===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>'+
+      (p.rel==='other'?'<input data-prn="'+i+'" style="margin-top:6px" placeholder="صلة القرابة" value="'+esc(p.relNote||'')+'">':'')+'</div>';
+  }).join('');
+}
+function nbBind(){
+  var Q=function(s,f){ [].forEach.call(document.querySelectorAll(s),f); };
+  Q('[data-pn]',function(el){ el.oninput=function(){ maxFour(el); NB.p[+el.getAttribute('data-pn')].name=el.value; }; });
+  Q('[data-pr]',function(el){ el.onchange=function(){ NB.p[+el.getAttribute('data-pr')].rel=el.value; nbDraw(); }; });
+  Q('[data-ps]',function(el){ el.onchange=function(){ NB.p[+el.getAttribute('data-ps')].svc=el.value; }; });
+  Q('[data-prn]',function(el){ el.oninput=function(){ NB.p[+el.getAttribute('data-prn')].relNote=el.value; }; });
+  Q('[data-prm]',function(el){ el.onclick=function(){ NB.p.splice(+el.getAttribute('data-prm'),1); nbDraw(); }; });
+}
+function nbDraw(){ $('nP').innerHTML=nbRows(); nbBind(); }
+function nbSvc(){ var d=docOf(NB.dr); if(!d||!d.svc||!d.svc.length) return 'كشف'; return d.svc.some(function(s){ return s.n==='كشف'; })? 'كشف' : d.svc[0].n; }
 function drawNew(){
-  NB={ph:'',name:'',owner:'',rel:'self',relNote:'',dr:'',date:'',svc:'',note:'',hh:[]};
+  var TD=todayDocs();
+  NB={ph:'',dr:'',date:'',hh:[],p:[{name:'',rel:'self',relNote:'',svc:'كشف'}]};
   $('v-new').innerHTML='<div class="card"><h2>➕ حجز جديد</h2>'+
     '<label class="l">رقم التليفون</label><input id="nPh" inputmode="tel" maxlength="11" dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx">'+
     '<div id="nHH"></div>'+
-    '<label class="l">الاسم رباعي</label><input id="nNm" autocomplete="off" placeholder="الاسم الرباعي">'+
-    '<div id="nRelW" class="hide"><label class="l">صلته بصاحب الرقم</label><select id="nRel">'+REL.slice(1).map(function(r){ return '<option value="'+r[0]+'">'+r[1]+'</option>'; }).join('')+'</select>'+
-      '<input id="nRN" class="hide" style="margin-top:6px" placeholder="الصلة"></div>'+
-    '<label class="l">الدكتور</label><select id="nDr"><option value="">— اختاري —</option>'+ST.docs.map(function(d){ return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.spec?' — '+esc(d.spec):'')+'</option>'; }).join('')+'</select>'+
-    '<label class="l">اليوم</label><select id="nDay"></select>'+
-    '<label class="l">الخدمة</label><select id="nSv"></select>'+
+    '<label class="l">الدكتور</label><input id="nDq" placeholder="🔎 ابحثي باسم الدكتور" autocomplete="off"><select id="nDr" style="margin-top:6px"><option value="">— اختاري —</option>'+TD.map(function(d){ return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.spec?' — '+esc(d.spec):'')+'</option>'; }).join('')+'</select>'+
+    (TD.length?'':'<div class="meta" style="margin-top:6px">مفيش دكاترة النهاردة — ضيفي دكتور من «⚙ ضبط الأونلاين».</div>')+
+    '<div id="nDayW"></div>'+
+    '<div id="nP"></div><button type="button" class="btn out wide" id="nAdd" style="margin-top:10px">➕ إضافة شخص تاني</button>'+
     '<label class="l">ملاحظة (اختياري)</label><input id="nNo">'+
     '<div style="margin-top:14px"><button class="btn ok wide big" id="nGo">✅ تأكيد الحجز</button></div>'+
     '<p class="meta" style="margin-top:8px">الحجز بيتأكد على طول، ورقم الدور بيتحدد أول ما جهاز الاستقبال يفتح — والعميل يتابعه من صفحة الحجز.</p></div>';
-  var fillDr=function(){ var d=docOf($('nDr').value); $('nDay').innerHTML=d? d.days.map(function(x){ return '<option value="'+x.d+'">'+esc(dl(x.d))+(x.t?' — '+hm(x.t):'')+'</option>'; }).join('') : '';
-    $('nSv').innerHTML=d? ((d.svc&&d.svc.length)? d.svc.map(function(s){ return '<option>'+esc(s.n)+'</option>'; }).join('') : '<option>كشف</option>') : ''; };
+  nbDraw();
+  var fillDr=function(){ NB.dr=$('nDr').value; var d=docOf(NB.dr), days=d?d.days:[];
+    NB.date=days.length?days[0].d:'';
+    $('nDayW').innerHTML= !d? '' : days.length===1? '<div class="meta" style="margin-top:6px">📅 الحجز ليوم <b>'+esc(dl(days[0].d))+'</b></div>' :
+      '<label class="l">اليوم</label><select id="nDay">'+days.map(function(x){ return '<option value="'+x.d+'">'+esc(dl(x.d))+'</option>'; }).join('')+'</select>';
+    if($('nDay')) $('nDay').onchange=function(){ NB.date=this.value; };
+    var s0=nbSvc(); NB.p.forEach(function(p){ p.svc=s0; }); nbDraw(); };
   $('nDr').onchange=fillDr;
-  $('nRel').onchange=function(){ $('nRN').classList.toggle('hide',this.value!=='other'); };
+  $('nDq').oninput=function(){ var q=this.value.trim(); [].forEach.call($('nDr').options,function(o){ if(!o.value) return; o.hidden= !!q && o.textContent.indexOf(q)<0; });
+    var vis=[].filter.call($('nDr').options,function(o){ return o.value && !o.hidden; }); if(vis.length===1){ $('nDr').value=vis[0].value; fillDr(); } };
+  $('nAdd').onclick=function(){ NB.p.push({name:'',rel:'son',relNote:'',svc:nbSvc()}); nbDraw(); };
   $('nPh').oninput=function(){ var v=this.value.replace(/\D/g,''); if(v!==this.value) this.value=v; $('nHH').innerHTML='';
-    if(/^01[0125]\d{8}$/.test(v)) call({a:'obhh',phone:v},function(d){ NB.hh=(d&&d.members)||[]; if(!NB.hh.length){ $('nHH').innerHTML='<div class="meta" style="margin-top:6px">رقم جديد — اكتبي اسم صاحب الرقم الأول.</div>'; $('nRelW').classList.add('hide'); return; }
-      $('nHH').innerHTML='<label class="l">على الرقم ده</label><div class="chips">'+NB.hh.map(function(m,i){ return '<button type="button" data-hh="'+i+'">'+esc(m.name)+'</button>'; }).join('')+'<button type="button" data-hh="-1">＋ فرد جديد</button></div>';
-      [].forEach.call(document.querySelectorAll('[data-hh]'),function(b){ b.onclick=function(){ [].forEach.call(document.querySelectorAll('[data-hh]'),function(x){ x.classList.remove('on'); }); b.classList.add('on');
-        var i=+b.getAttribute('data-hh'); if(i>=0){ $('nNm').value=NB.hh[i].name; $('nRelW').classList.add('hide'); NB.owner=''; } else { $('nNm').value=''; $('nRelW').classList.remove('hide'); NB.owner=NB.hh[0].name; $('nNm').focus(); } }; }); }); };
+    if(/^01[0125]\d{8}$/.test(v)) call({a:'obhh',phone:v},function(d){ NB.hh=(d&&d.members)||[]; if(!NB.hh.length){ $('nHH').innerHTML='<div class="meta" style="margin-top:6px">رقم جديد — اكتبي اسم صاحب الرقم الأول.</div>'; return; }
+      $('nHH').innerHTML='<label class="l">المسجّلين على الرقم (دوسي على اللي هيكشف)</label><div class="chips">'+NB.hh.map(function(m,i){ return '<button type="button" data-hh="'+i+'">'+esc(m.name)+(m.own?' (صاحب الرقم)':'')+'</button>'; }).join('')+'</div>';
+      [].forEach.call(document.querySelectorAll('[data-hh]'),function(b){ b.onclick=function(){ var m=NB.hh[+b.getAttribute('data-hh')];
+        if(NB.p.some(function(p){ return p.name===m.name; })) return;
+        var empty=NB.p.filter(function(p){ return !p.name.trim(); })[0];
+        var rel=m.own?'self':'other', o={name:m.name,rel:rel,relNote:m.own?'':'من الأسرة',svc:nbSvc()};
+        if(empty){ empty.name=o.name; empty.rel=o.rel; empty.relNote=o.relNote; } else NB.p.push(o);
+        b.classList.add('on'); nbDraw(); }; }); }); };
   $('nGo').onclick=function(){
-    var ph=$('nPh').value.replace(/\D/g,''), nm=$('nNm').value.replace(/\s+/g,' ').trim(), dr=$('nDr').value, dt=$('nDay').value, sv=$('nSv').value;
+    var ph=$('nPh').value.replace(/\D/g,''), btn=this;
     if(!/^01[0125]\d{8}$/.test(ph)){ toast(ERR.phone,1); return; }
-    if(nm.split(' ').length<4){ toast('الاسم لازم يكون رباعي',1); return; }
-    if(!dr){ toast(ERR.dr,1); return; } if(!dt){ toast('اختاري اليوم',1); return; }
-    var rel=$('nRelW').classList.contains('hide')?'self':$('nRel').value;
-    var o={a:'deskbook',name:nm,phone:ph,dr:dr,date:dt,svc:sv,note:$('nNo').value,rid:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)};
-    if(rel!=='self'){ o.rel=rel; o.owner=NB.owner; if(rel==='other') o.relNote=$('nRN').value; }
-    this.disabled=true; var btn=this;
-    act(o,function(){ toast('اتحجز ✓ — '+nm+' يوم '+dl(dt)); $('v-new').innerHTML=''; V='bk'; DAY=dt; show(); });
-    setTimeout(function(){ btn.disabled=false; },3000);
+    if(!NB.dr){ toast(ERR.dr,1); return; } if(!NB.date){ toast('اختاري اليوم',1); return; }
+    var own=(NB.hh.filter(function(m){ return m.own; })[0]||{}).name || (NB.p.filter(function(p){ return p.rel==='self'; })[0]||{}).name || '';
+    var people=[], bad='';
+    NB.p.forEach(function(p,i){ var nm=p.name.replace(/\s+/g,' ').trim(); if(nm.split(' ').length!==4){ bad='اسم الشخص '+(i+1)+' لازم يكون رباعي'; return; }
+      var o={name:nm, svc:p.svc}; if(p.rel!=='self'){ o.rel=p.rel; o.owner=own; if(p.rel==='other') o.relNote=p.relNote||'قريب'; } people.push(o); });
+    if(bad){ toast(bad,1); return; }
+    btn.disabled=true;
+    act({a:'deskbook',phone:ph,dr:NB.dr,date:NB.date,note:$('nNo').value,people:people,rid:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)},function(d){
+      toast('اتحجز ✓ — '+people.map(function(p){ return p.name.split(' ')[0]; }).join(' و')+' يوم '+dl(NB.date)); $('v-new').innerHTML=''; V='bk'; DAY=NB.date; show(); },
+      function(){ btn.disabled=false; });
   };
 }
 /* ===== الحجوزات ===== */
+var BQ='';
 function drawBk(){
   var days=[], t=ST.today; for(var i=0;i<8;i++){ var d=new Date(t+'T12:00:00'); d.setDate(d.getDate()+i); days.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)); }
   var h='<div class="card"><div class="chips">'+days.map(function(d){ return '<button type="button" data-day="'+d+'" class="'+(d===ST.day?'on':'')+'">'+esc(d===t?'النهاردة':dl(d))+'</button>'; }).join('')+'</div></div>';
   var by={};
   ST.walk.forEach(function(w){ (by[w.dr]||(by[w.dr]=[])).push({n:w.num,name:w.name,st:w.st,svc:w.svc}); });
   ST.ob.forEach(function(r){ if(r.num) return; (by[r.dr]||(by[r.dr]=[])).push({n:'',name:r.name,st:'مستني رقم',svc:r.svc,desk:1}); });
-  var ids=Object.keys(by); ids.sort(function(a,b){ return (+a)-(+b); });
+  if(ST.day===ST.today) todayDocs().forEach(function(d){ if(!by[d.id]) by[d.id]=[]; });
+  var ids=Object.keys(by).filter(function(id){ var dd=docOf(id); return !BQ || ((dd&&dd.name)||'').indexOf(BQ)>=0; }); ids.sort(function(a,b){ return (+a)-(+b); });
+  h+='<input id="bQ" placeholder="🔎 ابحثي باسم الدكتور" value="'+esc(BQ)+'" style="margin-bottom:10px">';
   if(ST.closed && ST.day===ST.today) h+='<div class="card empty">🌙 اليوم اتقفل من البرنامج — الصفحة فاضية لحد ما يبدأ يوم جديد.<br>تقدري تشوفي حجوزات الأيام الجاية من فوق.'+reopenBtn()+'</div>';
   else if(!ids.length) h+='<div class="card empty">مفيش حجوزات يوم '+esc(dl(ST.day))+'</div>';
   ids.forEach(function(id){ var d=docOf(id), L=by[id]; L.sort(function(a,b){ return (a.n===''?1e9:+a.n)-(b.n===''?1e9:+b.n); });
     h+='<div class="card"><div class="drh">👨‍⚕️ '+esc((d&&d.name)||('دكتور '+id))+'<span class="grow"></span><span class="pill">'+L.length+'</span></div>'+
       L.map(function(x){ return '<div class="bk"><span class="n'+(x.n===''?' w':'')+'">'+(x.n===''?'مستني<br>رقم':esc(x.n))+'</span><span class="grow">'+esc(x.name)+'<br><span class="meta">'+esc(x.svc||'')+'</span></span><span class="pill '+(x.desk?'p-w':'')+'">'+esc(x.st)+'</span></div>'; }).join('')+'</div>'; });
   $('v-bk').innerHTML=h; bindReopen();
+  $('bQ').oninput=function(){ BQ=this.value.trim(); var p=this.selectionStart; drawBk(); var n=$('bQ'); n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} };
   [].forEach.call(document.querySelectorAll('[data-day]'),function(b){ b.onclick=function(){ DAY=b.getAttribute('data-day'); load(); }; });
 }
 /* ===== ⚙ ضبط الأونلاين برّه العيادة ===== */
@@ -381,15 +426,21 @@ setInterval(luTxt,1000);
 function load(manual){
   if(!TOK || document.hidden && !FIRST && !manual) return;
   if(manual){ if(RFB) return; RFB=1; $('rf').classList.add('spin'); }
-  call({a:'deskstate',t:TOK,date:DAY||''},function(d){
+  var useV=(!manual && ST && ST.v!=null && (DAY||'')===(ST.day===ST.today?'':ST.day) )? ST.v : null;
+  call({a:'deskstate',t:TOK,date:DAY||'',v:useV},function(d){
     if(manual){ RFB=0; $('rf').classList.remove('spin'); if(!d||!d.ok){ if(!(d&&d.e==='auth')) toast(d&&d.e==='susp'?ERR.susp:'ما قدرناش نحدّث — اتأكدي من النت',1); } else toast('✅ اتحدّث'); }
     if(d&&d.ok){ LAST=Date.now(); luTxt(); }
     if(!d||!d.ok){ if(d&&d.e==='auth'){ logout(); toast('لازم تدخلي تاني',1); } return; }
+    if(d.same){ var ch=(!!d.pc)!==(!!ST.pc); ST.pc=d.pc; ST.pcLast=d.pcLast; if(ch) show(); return; }   /* مفيش جديد */
+    apply(d);
+  });
+}
+function apply(d){
+    LAST=Date.now(); luTxt();
     var fresh=0; d.req.forEach(function(r){ if(!SEEN[r.id]){ SEEN[r.id]=1; if(!FIRST) fresh++; } });
     ST=d; DAY=d.day; if(fresh && !d.pc) notify(fresh); FIRST=false;
     if(V==='new' && $('nPh')) { var n=d.req.length; $('nreq').textContent=n; $('nreq').classList.toggle('hide',!n); return; }   /* ما نمسحش الفورم وهي بتكتب */
     show();
-  });
 }
 $('rf').onclick=function(){ load(1); };
 function loop(){ clearInterval(LT); LT=setInterval(load,10000); }
