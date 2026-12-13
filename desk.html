@@ -234,12 +234,12 @@ function drawSet(){
     '<label class="l">«تابع حالة حجزك ومعرفة دورك بعد الساعة …»</label><input id="sAt" type="time" dir="ltr" value="'+esc(n.at||'')+'">'+
     '<label class="l">كلام إضافي (اختياري)</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
-  var dcf=ST.centre && ST.rules && +ST.rules.drconf;
-  h+='<div class="card"><h2>👨‍⚕️ دكاترة النهاردة</h2>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+ST.docs.filter(function(d){ return dcf || d.todayT || d.conf || d.sorry; }).map(function(d){
+  var dcf=ST.centre && (!ST.rules || +ST.rules.drconf);   /* الدكاترة كلهم بيظهروا هنا دايمًا — عشان التأكيد والاعتذار */
+  h+='<div class="card"><h2>👨‍⚕️ دكاترة النهاردة</h2>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+ST.docs.map(function(d){
       return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">'+(d.todayT?'معاده '+hm(d.todayT):'مش في جدول النهاردة')+(d.arr?' · وصل '+hm(d.arr):'')+'</span></span>'+
         (dcf?'<label class="row meta" style="gap:6px">مؤكَّد للأونلاين <span class="tg"><input type="checkbox" data-conf="'+esc(d.id)+'"'+(d.conf?' checked':'')+'><span></span></span></label>':'')+
         '<label class="row meta" style="gap:6px">معتذر <span class="tg"><input type="checkbox" data-sorry="'+esc(d.id)+'"'+(d.sorry?' checked':'')+'><span></span></span></label></div>'; }).join('')+
-    ((dcf&&ST.docs.length)||ST.docs.some(function(d){ return d.todayT||d.conf||d.sorry; })?'':'<div class="empty">مفيش دكاترة في جدول النهاردة</div>')+'</div>';
+    (ST.docs.length?'':'<div class="empty">لسه مفيش دكاترة وصلت من البرنامج — افتحي البرنامج على جهاز الاستقبال مرة واحدة وهو متصل بالنت</div>')+'</div>';
   h+='<div class="card"><div class="row"><h2 class="grow" style="margin:0">🗓 جدول الأسبوع</h2><button class="btn sm" id="sImg">🖼 صورة الجدول</button></div>'+
     '<p class="meta">اكتبي ساعة وصول كل دكتور في الأيام اللي بييجي فيها (فاضي = مش جاي). التعديل بيظهر في صفحة الحجز على طول، وبيتنقل للبرنامج أول ما يفتح.</p>'+
     ST.docs.map(function(d){ return '<details style="border-top:1px dashed var(--line);padding:6px 0"><summary style="font-weight:700;cursor:pointer">'+esc(d.name)+'</summary>'+
