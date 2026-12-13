@@ -217,15 +217,17 @@ function drawBk(){
   ST.walk.forEach(function(w){ (by[w.dr]||(by[w.dr]=[])).push({n:w.num,name:w.name,st:w.st,svc:w.svc}); });
   ST.ob.forEach(function(r){ if(r.num) return; (by[r.dr]||(by[r.dr]=[])).push({n:'',name:r.name,st:'مستني رقم',svc:r.svc,desk:1}); });
   var ids=Object.keys(by); ids.sort(function(a,b){ return (+a)-(+b); });
-  if(ST.closed && ST.day===ST.today) h+='<div class="card empty">🌙 اليوم اتقفل من البرنامج — الصفحة فاضية لحد ما يبدأ يوم جديد.<br>تقدري تشوفي حجوزات الأيام الجاية من فوق.</div>';
+  if(ST.closed && ST.day===ST.today) h+='<div class="card empty">🌙 اليوم اتقفل من البرنامج — الصفحة فاضية لحد ما يبدأ يوم جديد.<br>تقدري تشوفي حجوزات الأيام الجاية من فوق.'+reopenBtn()+'</div>';
   else if(!ids.length) h+='<div class="card empty">مفيش حجوزات يوم '+esc(dl(ST.day))+'</div>';
   ids.forEach(function(id){ var d=docOf(id), L=by[id]; L.sort(function(a,b){ return (a.n===''?1e9:+a.n)-(b.n===''?1e9:+b.n); });
     h+='<div class="card"><div class="drh">👨‍⚕️ '+esc((d&&d.name)||('دكتور '+id))+'<span class="grow"></span><span class="pill">'+L.length+'</span></div>'+
       L.map(function(x){ return '<div class="bk"><span class="n'+(x.n===''?' w':'')+'">'+(x.n===''?'مستني<br>رقم':esc(x.n))+'</span><span class="grow">'+esc(x.name)+'<br><span class="meta">'+esc(x.svc||'')+'</span></span><span class="pill '+(x.desk?'p-w':'')+'">'+esc(x.st)+'</span></div>'; }).join('')+'</div>'; });
-  $('v-bk').innerHTML=h;
+  $('v-bk').innerHTML=h; bindReopen();
   [].forEach.call(document.querySelectorAll('[data-day]'),function(b){ b.onclick=function(){ DAY=b.getAttribute('data-day'); load(); }; });
 }
 /* ===== ⚙ ضبط الأونلاين برّه العيادة ===== */
+function reopenBtn(){ return ST.pc? '' : '<div style="margin-top:10px"><button class="btn" data-reopen="1">🔓 افتحي حجز النهاردة تاني</button></div>'; }
+function bindReopen(){ [].forEach.call(document.querySelectorAll('[data-reopen]'),function(b){ b.onclick=function(){ if(!confirm('تفتحي الحجز الأونلاين للنهاردة تاني؟ الدكاترة المؤكَّدين هيظهروا في صفحة الحجز.')) return; act({a:'deskset',kind:'reopen',d:{}},function(){ toast('حجز النهاردة اتفتح ✓'); }); }; }); }
 function drawSet(){
   var n=ST.note||{};
   var h='<div class="card"><h2>🌐 الحجز الأونلاين</h2><div class="sw"><b>الأونلاين '+(ST.on?'مفتوح':'مقفول')+'</b><label class="tg"><input type="checkbox" id="sOn"'+(ST.on?' checked':'')+'><span></span></label></div>'+
@@ -234,6 +236,7 @@ function drawSet(){
     '<label class="l">«تابع حالة حجزك ومعرفة دورك بعد الساعة …»</label><input id="sAt" type="time" dir="ltr" value="'+esc(n.at||'')+'">'+
     '<label class="l">كلام إضافي (اختياري)</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
+  if(ST.closed) h+='<div class="card" style="background:#fff4e5"><b>🌙 اليوم اتقفل من البرنامج</b><p class="meta">صفحة الحجز مش بتعرض دكاترة النهاردة لحد ما اليوم يتفتح تاني.</p>'+reopenBtn()+'</div>';
   var dcf=ST.centre && (!ST.rules || +ST.rules.drconf), TD=ST.docs.filter(function(d){ return d.todayT || d.conf || d.sorry || d.arr; }), OT=ST.docs.filter(function(d){ return TD.indexOf(d)<0; });
   h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">👨‍⚕️ دكاترة النهاردة</h2><button class="btn sm" id="sDayImg">🖼 صورة جدول اليوم</button></div>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+TD.map(function(d){
       return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">'+(d.todayT?'معاده '+hm(d.todayT):'من غير معاد')+(d.arr?' · وصل '+hm(d.arr):'')+'</span></span>'+
@@ -261,7 +264,7 @@ function drawSet(){
   [].forEach.call(document.querySelectorAll('[data-wsave]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-wsave'), wk={};
     [].forEach.call(document.querySelectorAll('[data-wk="'+id+'"]'),function(i){ if(i.value) wk[i.getAttribute('data-dw')]=i.value; });
     act({a:'deskset',kind:'week',d:{dr:id,week:wk}},function(){ toast('الجدول اتحفظ ✓'); }); }; });
-  $('sDayImg').onclick=schedImg;
+  $('sDayImg').onclick=schedImg; bindReopen();
   $('sOut').onclick=function(){ if(confirm('تخرجي من المكتب على الموبايل ده؟')) logout(); };
 }
 /* صورة «جدول اليوم» — نفس تصميم جدول جهاز الاستقبال بالظبط، وبتتغير مع أي تعديل في دكاترة النهاردة */
