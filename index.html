@@ -197,8 +197,8 @@ function newPerson(){ return {who:'',rel:'',relNote:'',fn:'',name:'',svc:defSvc(
 if(!PICK.people) PICK.people=[{who:'',rel:'',relNote:'',fn:'',name:'',svc:''}];
 function phKnown(){ var ph=curPhone(); return ph.length===11 && PICK.phhPhone===ph; }
 function hasHH(){ return !!(PICK.phh&&PICK.phh.length); }
-function ownerRec(){ var L=PICK.phh||[]; for(var i=0;i<L.length;i++) if(L[i].own) return L[i].name; return ''; }
-function ownerName(){ return ownerRec() || PICK.ownerName || ''; }
+function ownerRec(){ var L=PICK.phh||[]; for(var i=0;i<L.length;i++) if(L[i].own) return L[i].name; return L.length===1? L[0].name : ''; }
+function ownerName(){ var r=ownerRec(); if(r && nTok(r).length<4 && nTok(PICK.ownerName).length>=4) return PICK.ownerName; return r || PICK.ownerName || ''; }
 function needOwnerInput(){ return !ownerRec(); }
 /* الخانة اللي بتاخد اسم واحد بس: مفيش مسافة خالص */
 function oneWord(el){ var v=el.value.replace(/\s+/g,''); if(v!==el.value) el.value=v; }
@@ -232,12 +232,22 @@ function personBlock(i){
       '<button type="button" class="chip'+(p.who==='fam'?' on':'')+'" data-who="'+i+'|fam">👥 لحد من أسرتي</button></div>';
   }
   if(p.who==='me'){
-    if(needOwnerInput()) h+='<label class="l">الاسم بالكامل</label><input class="n4" data-own="1" autocomplete="off" placeholder="اكتب اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
+    if(needOwnerInput()){
+      if(reg){ h+='<label class="l">اختار اسمك</label><div class="chips">'+PICK.phh.map(function(m){ return '<button type="button" class="chip'+(PICK.ownerPick===m.name?' on':'')+'" data-opk="'+esc(m.name)+'">'+esc(m.name)+'</button>'; }).join('')+
+        '<button type="button" class="chip'+(PICK.ownerPick==='-'?' on':'')+'" data-opk="-">اسمي مش موجود</button></div>'; }
+      if(!reg || PICK.ownerPick==='-') h+='<label class="l">الاسم بالكامل</label><input class="n4" data-own="1" autocomplete="off" placeholder="اكتب اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
+    }
   } else if(p.who==='fam'){
     /* صاحب الرقم لازم اسمه رباعي الأول (لو مش معروف) — مرة واحدة بس */
     var firstFam=PICK.people.findIndex? PICK.people.findIndex(function(x){ return x.who==='fam'; }) : i;
     var meIx=-1; PICK.people.forEach(function(x,j){ if(x.who==='me' && meIx<0) meIx=j; });
-    if(needOwnerInput() && meIx<0 && firstFam===i) h+='<label class="l">أولًا لازم تكتب اسمك إنت (صاحب الرقم) رباعي</label><input class="n4" data-own="1" autocomplete="off" placeholder="اسمك رباعي" value="'+esc(PICK.ownerName||'')+'">';
+    var others=(PICK.phh||[]).filter(function(m){ return m.name!==ownerName(); });
+    if(reg && others.length){ h+='<label class="l">المسجّلين على رقمك — دوس على اللي هيكشف</label><div class="chips">'+others.map(function(m){ return '<button type="button" class="chip'+(p.mem===m.name?' on':'')+'" data-mem="'+i+'|'+esc(m.name)+'">'+esc(m.name)+'</button>'; }).join('')+
+      '<button type="button" class="chip'+(p.mem==='-'?' on':'')+'" data-mem="'+i+'|-">➕ حد جديد</button></div>'; }
+    if(reg && others.length && p.mem!=='-'){ if(p.mem) h+=svcHtml(i,p); return h+'</div>'; }
+    /* اسم صاحب الرقم لازم يكون رباعي عشان الاسم يتكمّل لوحده — لو مش معروف أو مسجّل أقل من ٤ أسماء نطلبه هنا (مرة واحدة) */
+    var ownShort=nTok(ownerName()).length<4, firstNeed=-1; PICK.people.forEach(function(x,j){ if(firstNeed<0 && x.who==='fam' && (!x.mem || x.mem==='-')) firstNeed=j; });
+    if(ownShort && firstNeed===i && !(needOwnerInput() && meIx>=0 && !PICK.ownerPick)) h+='<label class="l">أولًا لازم تكتب اسمك إنت (صاحب الرقم) رباعي</label><input class="n4" data-own="1" autocomplete="off" placeholder="اسمك رباعي" value="'+esc(ownerRec()?'':(PICK.ownerName||''))+'">';
     h+='<label class="l">'+(reg?'اختار صلة قرابة الشخص التاني بيك':'صلته إيه بيك الشخص اللي هتكشفله؟')+'</label>'+relChips(i,p);
     if(p.rel==='other') h+='<input data-rn="'+i+'" placeholder="اكتب صلة القرابة" value="'+esc(p.relNote||'')+'">';
     if(p.rel==='father'){
@@ -260,7 +270,7 @@ function personsHtml(){
   return h;
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
-  call({a:'obhh',phone:ph},function(d){ PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.people=[newPerson()]; draw(); }); }
+  call({a:'obhh',phone:ph},function(d){ PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.ownerPick=''; PICK.people=[newPerson()]; draw(); }); }
 function draw(){
   var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
   if(!INFO.docs.length){
@@ -312,6 +322,8 @@ function draw(){
   Q('[data-who]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-who')), p=PICK.people[o.i]; p.who=o.v; if(o.v==='me'){ p.rel=''; } PICK._go='#pb'+o.i; draw(); }; });
   Q('[data-rr]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-rr')), p=PICK.people[o.i]; if(p.rel!==o.v){ p.fn=''; p.name=''; } p.rel=o.v; PICK._go='#pb'+o.i; draw(); }; });
   Q('[data-sv]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-sv')); PICK.people[o.i].svc=o.v; draw(); }; });
+  Q('[data-opk]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-opk'); PICK.ownerPick=v; PICK.ownerName=(v==='-'?'':v); draw(); }; });
+  Q('[data-mem]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-mem')), p=PICK.people[o.i]; p.mem=o.v; p.rel=''; PICK._go='#pb'+o.i; draw(); }; });
   Q('[data-rm]',function(e){ e.onclick=function(){ PICK.people.splice(+e.getAttribute('data-rm'),1); draw(); }; });
   Q('input.one',function(el){ el.addEventListener('keydown',function(ev){ if(ev.key===' '||ev.keyCode===32) ev.preventDefault(); }); });
   Q('[data-own]',function(el){ el.oninput=function(){ maxFour(el); PICK.ownerName=el.value; if($('fE')) $('fE').textContent=''; pvDraw(); }; });
@@ -341,9 +353,16 @@ function collect(){
     var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'';
     if(!p.who) return {sel:b+'[data-who]', msg:'اختار مين اللي هيكشف'+who};
     if(p.who==='me'){
-      if(!name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك رباعي (٤ أسماء)'};
-      out.push({name:ow, rel:'self', relNote:'', owner:'', svc:p.svc});
+      if(!ow && hasHH()) return {sel:b+'[data-opk]', msg:'اختار اسمك من المسجّلين، أو «اسمي مش موجود»'};
+      var known=!!(ownerRec() || (PICK.ownerPick && PICK.ownerPick!=='-'));   /* اسم مسجّل بالفعل — ما بنراجعش عدد الأسماء */
+      if(!known && !name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك رباعي (٤ أسماء)'};
+      /* اسمه المسجّل زي ما هو بالظبط (عشان يتربط بملفه)، ولو مش مسجّل اللي كتبه */
+      var meNm=(PICK.ownerPick && PICK.ownerPick!=='-')? PICK.ownerPick : (ownerRec()||ow);
+      out.push({name:meNm, rel:'self', relNote:'', owner:'', svc:p.svc});
+    } else if(p.mem && p.mem!=='-'){
+      out.push({name:p.mem, rel:'other', relNote:'مسجّل على الرقم', owner:ow, svc:p.svc});
     } else {
+      if(hasHH() && (PICK.phh||[]).some(function(m){ return m.name!==ownerName(); }) && !p.mem) return {sel:b+'[data-mem]', msg:'اختار مين من المسجّلين، أو «حد جديد»'+who};
       if(!name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك إنت (صاحب الرقم) رباعي الأول'};
       if(!p.rel) return {sel:b+'[data-rr]', msg:'اختار صلة القرابة'+who};
       var nm='', rn='';
