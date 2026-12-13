@@ -239,7 +239,7 @@ function draw(){
   var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
   if(!INFO.docs.length){
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
-      '<p class="meta">لسه الدكاترة ما أكّدوش حضورهم النهاردة. جرّب تاني بعد شوية'+
+      '<p class="meta">مفيش دكاترة متاحين للحجز النهاردة. جرّب تاني بعد شوية'+
       ((INFO.cl&&INFO.cl.phone)?' أو احجز بالتليفون <a href="tel:'+esc(INFO.cl.phone)+'" dir="ltr">'+esc(INFO.cl.phone)+'</a>':'')+'.</p></div>';
     return;
   }
