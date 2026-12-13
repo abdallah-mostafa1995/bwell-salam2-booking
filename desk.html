@@ -75,6 +75,24 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .empty{text-align:center;color:var(--muted);padding:18px 6px}
 #install{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;right:12px;z-index:40}
 .busyp{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#2b2b2b;color:#fff;border-radius:20px;padding:7px 16px;font-weight:700;z-index:99;display:none}.busyp.on{display:block}.nbp{border:1.5px solid #eadfcb;border-radius:12px;padding:8px;margin-top:10px}
+
+/* ===== زراير «جوهرة لامعة» (نموذج ٣) — ولما تتداس بتغطس جوه (نموذج ٢) وترجع لشكلها ===== */
+.btn.btn{position:relative;overflow:hidden;border-radius:999px;background:linear-gradient(180deg,#FFE680 0%,#F3CD33 55%,#E2B51C 100%);color:#222;border:1.5px solid #C9A21E;text-shadow:none;box-shadow:0 4px 0 #A8850F,0 12px 20px -8px rgba(160,120,10,.6),inset 0 -3px 6px rgba(0,0,0,.08);transition:transform .06s,box-shadow .06s,background .06s}
+.btn.btn::before{content:'';position:absolute;inset:2px 10px auto 10px;height:45%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+.btn.btn.ok{background:linear-gradient(180deg,#7BE0A6 0%,#2E9E6A 60%,#23805A 100%);color:#fff;border-color:#1F6E4C;box-shadow:0 4px 0 #165238,0 12px 20px -8px rgba(20,90,55,.55)}
+.btn.btn.bad{background:linear-gradient(180deg,#FF9C8F 0%,#D1493B 60%,#B33A2D 100%);color:#fff;border-color:#8F2A20;box-shadow:0 4px 0 #74211A,0 12px 20px -8px rgba(140,30,20,.55)}
+.btn.btn.warn{background:linear-gradient(180deg,#FFD98A 0%,#E6A93A 60%,#C88A1F 100%);color:#2b2b2b;border-color:#A8741A;box-shadow:0 4px 0 #8A5E10,0 12px 20px -8px rgba(140,100,20,.5)}
+.btn.btn.out,.btn.btn.grey,.btn.btn.ghost,.btn.btn.ghost2{background:linear-gradient(180deg,#FFFFFF 0%,#F1ECE2 100%);color:#2b2b2b;border:1.5px solid #D8CFBD;box-shadow:0 4px 0 #CBBFA8,0 10px 16px -8px rgba(0,0,0,.3)}
+.btn.btn.sm{box-shadow:0 3px 0 #A8850F,0 8px 14px -8px rgba(160,120,10,.5)}
+.btn.btn.sm.ok{box-shadow:0 3px 0 #165238}.btn.btn.sm.bad{box-shadow:0 3px 0 #74211A}.btn.btn.sm.out,.btn.btn.sm.grey,.btn.btn.sm.ghost{box-shadow:0 3px 0 #CBBFA8}
+.btn.btn:hover{filter:brightness(1.04)}
+.btn.btn:active:not(:disabled){transform:translateY(3px);background:linear-gradient(180deg,#E9BE22,#F3CD33 60%,#FBE07A);border-color:#B8941A;box-shadow:inset 5px 5px 10px rgba(150,110,10,.55),inset -5px -5px 10px rgba(255,246,200,.85)}
+.btn.btn:active:not(:disabled)::before{opacity:.25}
+.btn.btn.ok:active:not(:disabled){background:linear-gradient(180deg,#23805A,#2E9E6A 60%,#5FD08F);border-color:#1C6E48;box-shadow:inset 5px 5px 10px rgba(10,60,35,.6),inset -5px -5px 10px rgba(150,240,190,.45)}
+.btn.btn.bad:active:not(:disabled){background:linear-gradient(180deg,#B33A2D,#D1493B 60%,#F07A6C);border-color:#92281D;box-shadow:inset 5px 5px 10px rgba(90,20,15,.6),inset -5px -5px 10px rgba(255,180,170,.45)}
+.btn.btn.warn:active:not(:disabled){background:linear-gradient(180deg,#C88A1F,#E6A93A 60%,#FFD98A);box-shadow:inset 5px 5px 10px rgba(110,70,10,.55),inset -5px -5px 10px rgba(255,230,170,.6)}
+.btn.btn.out:active:not(:disabled),.btn.btn.grey:active:not(:disabled),.btn.btn.ghost:active:not(:disabled),.btn.btn.ghost2:active:not(:disabled){background:linear-gradient(180deg,#EFEAE0,#FBF9F4);border-color:#CFC6B4;box-shadow:inset 5px 5px 10px #CFC6B4,inset -5px -5px 10px #FFFFFF}
+.btn.btn:disabled{opacity:.55;transform:none}
 </style>
 </head>
 <body>
