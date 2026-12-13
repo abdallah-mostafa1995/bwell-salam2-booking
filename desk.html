@@ -112,7 +112,7 @@ var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'], WK=[6,0,1,2,3,4,5];
 var TOK=localStorage.getItem('deskt')||'', ST=null, V='req', DAY='', SEEN={}, FIRST=true, BUSY=0;
 var REL=[['self','صاحب الرقم'],['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت'],['other','قريب آخر']];
-var ERR={pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
+var ERR={susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
   name:'اكتبي الاسم',phone:'رقم التليفون لازم ١١ رقم ويبدأ بـ 01',dr:'اختاري الدكتور',date:'اليوم ده مش متاح للدكتور',svc:'اختاري الخدمة',auth:'لازم تدخلي تاني',net:'مفيش نت — جرّبي تاني'};
 function toast(m,e){ var t=document.createElement('div'); t.className='toast'+(e?' e':''); t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
 function hm(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
@@ -288,7 +288,7 @@ function loop(){ clearInterval(LT); LT=setInterval(load,10000); }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
 $('go').onclick=function(){ var pw=$('pw').value; if(!pw) return; this.disabled=true; var b=this;
   call({a:'desklogin',pw:pw},function(d){ b.disabled=false; if(d&&d.ok){ TOK=d.t; localStorage.setItem('deskt',TOK); $('pw').value=''; show(); load(); }
-    else toast(d&&d.e==='locked'?'محاولات كتير — استني ربع ساعة':d&&d.e==='nopw'?'المدير لسه ما حطّش كلمة سر للمكتب':'كلمة السر غلط',1); }); };
+    else toast(d&&d.e==='susp'?ERR.susp:d&&d.e==='locked'?'محاولات كتير — استني ربع ساعة':d&&d.e==='nopw'?'المدير لسه ما حطّش كلمة سر للمكتب':'كلمة السر غلط',1); }); };
 $('pw').onkeydown=function(e){ if(e.key==='Enter') $('go').click(); };
 if(!EXEC){ document.querySelector('.wrap').innerHTML='<div class="card">افتحي المكتب من اللينك اللي في قايمة الشيت («الروابط»).</div>'; return; }
 show(); if(TOK) load(); loop();
