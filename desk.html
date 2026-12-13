@@ -21,6 +21,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{background:linear-gradient(135deg,#E6B800,var(--yel));padding:calc(12px + env(safe-area-inset-top)) 14px 14px;box-shadow:0 6px 18px -8px rgba(230,184,0,.6);position:sticky;top:0;z-index:20}
 header .t{display:flex;align-items:center;gap:10px}
 header img{width:40px;height:40px;border-radius:11px;background:#fff;padding:3px}
+#rf.spin{animation:rfs .8s linear infinite}@keyframes rfs{to{transform:rotate(360deg)}}
+.lu{font-size:12.5px;color:#5a4a0e;margin-top:6px;text-align:center}.lu.old{color:#a02818;font-weight:700}
 header h1{font-size:17px;line-height:1.3}header small{display:block;font-size:12.5px;color:#5a4a0e}
 .st{margin-top:8px;border-radius:12px;padding:7px 10px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
 .st.off{background:#fff4d6;color:#7a5600}.st.on{background:var(--okbg);color:var(--ok)}
@@ -76,7 +78,8 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 </head>
 <body>
 <header><div class="t"><img id="logo" src="icon-192.png" alt=""><div class="grow"><h1>مكتب الأونلاين</h1><small id="cln">…</small></div>
-<button class="btn ghost sm" id="bell" title="إشعارات">🔔</button></div>
+<button class="btn ghost sm hide" id="rf" title="تحديث دلوقتي">🔄</button><button class="btn ghost sm" id="bell" title="إشعارات">🔔</button></div>
+<div id="lu" class="lu hide"></div>
 <div id="stat" class="st off hide"></div></header>
 
 <div class="wrap">
@@ -125,7 +128,7 @@ function call(o,cb){
     .catch(function(){ if(done) return; done=true; clearTimeout(t); cb({ok:0,e:'net'}); });
 }
 function act(o,ok){ if(BUSY) return; BUSY=1; o.t=TOK; call(o,function(d){ BUSY=0; if(d&&d.ok){ ok&&ok(d); load(); } else { if(d&&d.e==='auth'){ logout(); } toast(ERR[d&&d.e]||('ما نفعش ('+(d&&d.e||'')+')'),1); load(); } }); }
-function logout(){ TOK=''; localStorage.removeItem('deskt'); show(); }
+function logout(){ TOK=''; LAST=0; localStorage.removeItem('deskt'); show(); try{ luTxt(); }catch(e){} }
 /* ===== التنبيه: صوت + اهتزاز + إشعار ===== */
 function beep(){ try{ var A=window.AudioContext||window.webkitAudioContext, c=new A(); [0,0.25,0.5].forEach(function(w){ var o=c.createOscillator(), g=c.createGain(); o.frequency.value=880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.25,c.currentTime+w); g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+w+0.2); o.start(c.currentTime+w); o.stop(c.currentTime+w+0.22); }); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([200,100,200]); }catch(e){} }
 function notify(n){ beep(); if(!('Notification' in window) || Notification.permission!=='granted') return;
@@ -273,10 +276,21 @@ function schedImg(){
     var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=f.name; a.click(); toast('اتحفظت الصورة ✓'); },'image/png');
 }
 /* ===== التحديث ===== */
-var LT=null;
-function load(){
-  if(!TOK || document.hidden && !FIRST) return;
+var LT=null, LAST=0, RFB=0;
+function ar(n,one,two,many){ return 'من '+(n===1?one:n===2?two:n+' '+(n<=10?many:one)); }
+function luTxt(){ var e=$('lu'); if(!TOK){ e.classList.add('hide'); $('rf').classList.add('hide'); return; }
+  $('rf').classList.remove('hide'); e.classList.remove('hide');
+  if(!LAST){ e.textContent='لسه بيحمّل…'; e.classList.remove('old'); return; }
+  var d=new Date(LAST), h=d.getHours(), t=(h%12||12)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+(h<12?' ص':' م'),
+      sec=Math.floor((Date.now()-LAST)/1000), ago= sec<10?'دلوقتي':sec<60?'من '+sec+' ثانية':sec<3600?ar(Math.floor(sec/60),'دقيقة','دقيقتين','دقايق'):ar(Math.floor(sec/3600),'ساعة','ساعتين','ساعات');
+  e.textContent='🕒 آخر تحديث: '+t+' ('+ago+')'; e.classList.toggle('old',sec>=60); }
+setInterval(luTxt,1000);
+function load(manual){
+  if(!TOK || document.hidden && !FIRST && !manual) return;
+  if(manual){ if(RFB) return; RFB=1; $('rf').classList.add('spin'); }
   call({a:'deskstate',t:TOK,date:DAY||''},function(d){
+    if(manual){ RFB=0; $('rf').classList.remove('spin'); if(!d||!d.ok){ if(!(d&&d.e==='auth')) toast(d&&d.e==='susp'?ERR.susp:'ما قدرناش نحدّث — اتأكدي من النت',1); } else toast('✅ اتحدّث'); }
+    if(d&&d.ok){ LAST=Date.now(); luTxt(); }
     if(!d||!d.ok){ if(d&&d.e==='auth'){ logout(); toast('لازم تدخلي تاني',1); } return; }
     var fresh=0; d.req.forEach(function(r){ if(!SEEN[r.id]){ SEEN[r.id]=1; if(!FIRST) fresh++; } });
     ST=d; DAY=d.day; if(fresh && !d.pc) notify(fresh); FIRST=false;
@@ -284,6 +298,7 @@ function load(){
     show();
   });
 }
+$('rf').onclick=function(){ load(1); };
 function loop(){ clearInterval(LT); LT=setInterval(load,10000); }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) load(); });
 $('go').onclick=function(){ var pw=$('pw').value; if(!pw) return; this.disabled=true; var b=this;
