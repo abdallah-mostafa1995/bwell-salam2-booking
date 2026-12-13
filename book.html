@@ -340,6 +340,8 @@ function send(){
         e.textContent=ERR[d.e]||ERR.net; return;
       }
       $('tP').value=ph;
+      /* جهاز الاستقبال مقفول والسكرتيرة شغّالة من موبايلها → الطلب وصلها فعلًا أول ما اتكتب */
+      if(d.desk){ showSent(D, PICK.svc, PICK.date); return; }
       /* الطلب اتكتب في الشيت — بس ما نقولش «وصل» غير لما جهاز العيادة يستقبله فعلاً */
       $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';
       waitSeen(d.id, D, PICK.svc, PICK.date, ph);
@@ -347,18 +349,19 @@ function send(){
   })();
 }
 /* نفضل نسأل الشيت: جهاز العيادة شاف الطلب؟ لو ما شفهوش خلال المهلة → حاول تاني */
+function showSent(D, svc, date){
+  $('main').innerHTML='<div class="done"><div class="ic">✅</div><b>طلبك وصل للعيادة</b><p>'+esc(D.name)+' · '+(svc?esc(svc)+' · ':'')+dl(date)+'</p>'+
+    '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حالة حجزك» فوق 👆.</p>'+
+    '<div class="note" style="margin:8px 0">💡 بنفس رقم تليفونك تقدر تحجز لأي حد من أسرتك (ابنك، بنتك، زوجتك…) — هيظهرولك كلهم على الرقم المرة الجاية.</div>'+
+    '<button class="btn out" id="again">حجز تاني</button></div>';
+  $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
+  track();
+}
 function waitSeen(id, D, svc, date, ph){
   var tries=0, max=20;   /* ~40 ثانية */
   var ask=function(){
     call({a:'obseen',id:id},function(d){
-      if(d && d.ok && d.seen){
-        $('main').innerHTML='<div class="done"><div class="ic">✅</div><b>طلبك وصل للعيادة</b><p>'+esc(D.name)+' · '+(svc?esc(svc)+' · ':'')+dl(date)+'</p>'+
-          '<p class="meta">العيادة هتأكد الحجز وتديك رقمك. تابع الرد من «تابع حالة حجزك» فوق 👆.</p>'+
-          '<div class="note" style="margin:8px 0">💡 بنفس رقم تليفونك تقدر تحجز لأي حد من أسرتك (ابنك، بنتك، زوجتك…) — هيظهرولك كلهم على الرقم المرة الجاية.</div>'+
-          '<button class="btn out" id="again">حجز تاني</button></div>';
-        $('again').onclick=function(){ PICK.date=''; PICK.svc=''; draw(); };
-        track(); return;
-      }
+      if(d && d.ok && d.seen){ showSent(D, svc, date); return; }
       if(++tries>=max){
         $('main').innerHTML='<div class="done"><div class="ic">⚠️</div><b>العيادة مش مستقبلة دلوقتي</b>'+
           '<p class="meta">طلبك ما وصلش لجهاز العيادة. ده بيحصل لو النت فصل عندهم. جرّب تاني بعد شوية'+
