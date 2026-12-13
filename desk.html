@@ -115,7 +115,7 @@ var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'], WK=[6,0,1,2,3,4,5];
 var TOK=localStorage.getItem('deskt')||'', ST=null, V='req', DAY='', SEEN={}, FIRST=true, BUSY=0;
 var REL=[['self','صاحب الرقم'],['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت'],['other','قريب آخر']];
-var ERR={susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
+var ERR={closed:'اليوم اتقفل من البرنامج — اختاري يوم من الأيام الجاية',susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
   name:'اكتبي الاسم',phone:'رقم التليفون لازم ١١ رقم ويبدأ بـ 01',dr:'اختاري الدكتور',date:'اليوم ده مش متاح للدكتور',svc:'اختاري الخدمة',auth:'لازم تدخلي تاني',net:'مفيش نت — جرّبي تاني'};
 function toast(m,e){ var t=document.createElement('div'); t.className='toast'+(e?' e':''); t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
 function hm(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
@@ -217,7 +217,8 @@ function drawBk(){
   ST.walk.forEach(function(w){ (by[w.dr]||(by[w.dr]=[])).push({n:w.num,name:w.name,st:w.st,svc:w.svc}); });
   ST.ob.forEach(function(r){ if(r.num) return; (by[r.dr]||(by[r.dr]=[])).push({n:'',name:r.name,st:'مستني رقم',svc:r.svc,desk:1}); });
   var ids=Object.keys(by); ids.sort(function(a,b){ return (+a)-(+b); });
-  if(!ids.length) h+='<div class="card empty">مفيش حجوزات يوم '+esc(dl(ST.day))+'</div>';
+  if(ST.closed && ST.day===ST.today) h+='<div class="card empty">🌙 اليوم اتقفل من البرنامج — الصفحة فاضية لحد ما يبدأ يوم جديد.<br>تقدري تشوفي حجوزات الأيام الجاية من فوق.</div>';
+  else if(!ids.length) h+='<div class="card empty">مفيش حجوزات يوم '+esc(dl(ST.day))+'</div>';
   ids.forEach(function(id){ var d=docOf(id), L=by[id]; L.sort(function(a,b){ return (a.n===''?1e9:+a.n)-(b.n===''?1e9:+b.n); });
     h+='<div class="card"><div class="drh">👨‍⚕️ '+esc((d&&d.name)||('دكتور '+id))+'<span class="grow"></span><span class="pill">'+L.length+'</span></div>'+
       L.map(function(x){ return '<div class="bk"><span class="n'+(x.n===''?' w':'')+'">'+(x.n===''?'مستني<br>رقم':esc(x.n))+'</span><span class="grow">'+esc(x.name)+'<br><span class="meta">'+esc(x.svc||'')+'</span></span><span class="pill '+(x.desk?'p-w':'')+'">'+esc(x.st)+'</span></div>'; }).join('')+'</div>'; });
@@ -233,11 +234,12 @@ function drawSet(){
     '<label class="l">«تابع حالة حجزك ومعرفة دورك بعد الساعة …»</label><input id="sAt" type="time" dir="ltr" value="'+esc(n.at||'')+'">'+
     '<label class="l">كلام إضافي (اختياري)</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
-  h+='<div class="card"><h2>👨‍⚕️ دكاترة النهاردة</h2>'+ST.docs.filter(function(d){ return d.todayT || d.conf || d.sorry; }).map(function(d){
+  var dcf=ST.centre && ST.rules && +ST.rules.drconf;
+  h+='<div class="card"><h2>👨‍⚕️ دكاترة النهاردة</h2>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+ST.docs.filter(function(d){ return dcf || d.todayT || d.conf || d.sorry; }).map(function(d){
       return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">'+(d.todayT?'معاده '+hm(d.todayT):'مش في جدول النهاردة')+(d.arr?' · وصل '+hm(d.arr):'')+'</span></span>'+
-        (ST.centre?'<label class="row meta" style="gap:6px">مؤكَّد للأونلاين <span class="tg"><input type="checkbox" data-conf="'+esc(d.id)+'"'+(d.conf?' checked':'')+'><span></span></span></label>':'')+
+        (dcf?'<label class="row meta" style="gap:6px">مؤكَّد للأونلاين <span class="tg"><input type="checkbox" data-conf="'+esc(d.id)+'"'+(d.conf?' checked':'')+'><span></span></span></label>':'')+
         '<label class="row meta" style="gap:6px">معتذر <span class="tg"><input type="checkbox" data-sorry="'+esc(d.id)+'"'+(d.sorry?' checked':'')+'><span></span></span></label></div>'; }).join('')+
-    (ST.docs.some(function(d){ return d.todayT||d.conf||d.sorry; })?'':'<div class="empty">مفيش دكاترة في جدول النهاردة</div>')+'</div>';
+    ((dcf&&ST.docs.length)||ST.docs.some(function(d){ return d.todayT||d.conf||d.sorry; })?'':'<div class="empty">مفيش دكاترة في جدول النهاردة</div>')+'</div>';
   h+='<div class="card"><div class="row"><h2 class="grow" style="margin:0">🗓 جدول الأسبوع</h2><button class="btn sm" id="sImg">🖼 صورة الجدول</button></div>'+
     '<p class="meta">اكتبي ساعة وصول كل دكتور في الأيام اللي بييجي فيها (فاضي = مش جاي). التعديل بيظهر في صفحة الحجز على طول، وبيتنقل للبرنامج أول ما يفتح.</p>'+
     ST.docs.map(function(d){ return '<details style="border-top:1px dashed var(--line);padding:6px 0"><summary style="font-weight:700;cursor:pointer">'+esc(d.name)+'</summary>'+
