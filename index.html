@@ -78,6 +78,44 @@ input.big{width:100%;border:1.5px solid var(--yel);border-radius:14px;padding:12
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .fabox{display:flex;align-items:center;gap:8px;background:var(--okbg);border:1px solid #BfE0CD;border-radius:12px;padding:9px 12px;color:#235c40}
 .fabox b{color:#1f1f1f;font-size:15.5px}.falink{margin-inline-start:auto;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;font-size:12.5px;text-decoration:underline;cursor:pointer}
+.spwrap{position:relative;margin:8px 0 2px}
+.spsel{width:100%;appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);border-radius:14px;padding:12px 44px 12px 40px;font-family:inherit;font-size:16px;font-weight:700;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%239a7a12' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left 12px center/20px;color:#1f1f1f;box-shadow:0 2px 6px rgba(60,45,10,.06)}
+.spsel:focus{outline:none;border-color:var(--yel);box-shadow:0 0 0 3px rgba(243,205,51,.25)}
+.spico{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none}
+.drt{margin-top:10px;display:grid;gap:7px}
+.drt-h{display:grid;grid-template-columns:96px 1fr 76px;gap:6px}
+.drt-h span{background:#2b2b2b;color:var(--yel);font-weight:800;text-align:center;border-radius:9px;padding:6px 2px;font-size:14px}
+.drt-r{display:grid;grid-template-columns:96px 1fr 76px;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+.drt-r:active{transform:scale(.985)}
+.drt-r>div{border:2px solid #F0D978;border-radius:11px;background:#FFFCF2;padding:7px 6px;display:flex;flex-direction:column;justify-content:center}
+.drt-c{align-items:center;text-align:center;gap:3px}.drt-c i svg{width:30px!important;height:30px!important}.drt-c b{font-size:12.5px;line-height:1.35;color:#5c4a16}
+.drt-d{text-align:center}.drt-d b{font-size:15.5px;line-height:1.35;color:#1f1f1f}.drt-d small{font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:1px}
+.drt-go{display:inline-block;margin:5px auto 0;font-size:12px;font-weight:800;color:#9a7a12;background:#FFF3C4;border-radius:99px;padding:1px 10px}
+.drt-ok{display:inline-block;margin:5px auto 0;font-size:12px;font-weight:800;color:#fff;background:var(--ok);border-radius:99px;padding:1px 10px}
+.drt-t{align-items:center;text-align:center;line-height:1.2}.drt-t b{font-size:18px;color:#1f1f1f}.drt-t small{font-size:12.5px;font-weight:800;color:#B08A1E}
+.drt-r.on>div{border-color:var(--yel);background:#FFF6CF;box-shadow:0 0 0 1.5px var(--yel) inset,0 4px 12px rgba(230,184,0,.22)}
+.botbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 12px;border:0;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#2b2b2b,#4a4232);color:#fff;font-family:inherit;text-align:right;cursor:pointer;box-shadow:0 6px 16px rgba(40,30,0,.25)}
+.botbtn span{font-size:26px}.botbtn b{font-size:16.5px}.botbtn small{margin-inline-start:auto;color:var(--yel);font-size:12.5px;font-weight:700}
+.botov{position:fixed;inset:0;z-index:10040;background:rgba(28,22,6,0);transition:background .3s}.botov.show{background:rgba(28,22,6,.5)}
+.botbx{position:absolute;left:0;right:0;bottom:0;top:6vh;max-width:560px;margin:0 auto;background:#F6F2E8;border-radius:22px 22px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .36s cubic-bezier(.2,.9,.25,1);overflow:hidden}
+.botov.show .botbx{transform:none}
+.both{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#2b2b2b;color:#fff}.both b{display:block;font-size:16px}.both small{color:var(--yel);font-size:12px}
+.botav{width:40px;height:40px;border-radius:50%;background:var(--yel);display:flex;align-items:center;justify-content:center;font-size:20px}
+.botx{margin-inline-start:auto;border:0;background:rgba(255,255,255,.12);color:#fff;width:34px;height:34px;border-radius:10px;font-size:16px;cursor:pointer}
+.botmsgs{flex:1;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.bmsg{max-width:85%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.6;animation:sxin .25s ease}
+.bmsg.bot{align-self:flex-start;background:#fff;border:1px solid #E6DFD0;border-bottom-right-radius:4px;color:#1f1f1f}
+.bmsg.me{align-self:flex-end;background:var(--yel);color:#2b2b2b;font-weight:700;border-bottom-left-radius:4px}
+.brev div{margin-top:3px}
+.dots i{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:#bbb;animation:bdot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bdot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.botin{padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E6DFD0}
+.bbtns{display:flex;flex-direction:column;gap:7px;max-height:42vh;overflow:auto}
+.bbtn{font-family:inherit;border:1.5px solid #E2D9C6;border-radius:14px;padding:10px 12px;background:#fff;text-align:right;font-size:15px;cursor:pointer;color:#1f1f1f}
+.bbtn small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}.bbtn.main{background:var(--yel);border-color:#D9B020;font-weight:800}
+.binrow{display:flex;gap:8px}.binrow input{flex:1;border:1.5px solid var(--yel);border-radius:14px;padding:11px 13px;font-family:inherit;font-size:16px}
+.bsend{border:0;border-radius:14px;width:50px;background:var(--yel);font-size:20px;cursor:pointer}
+.blink{display:block;margin:8px auto 0;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .hhn{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:15.5px;font-weight:800;color:#1f1f1f}
 .ck{flex:0 0 20px;width:20px;height:20px;border-radius:50%;background:var(--ok);display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(46,158,106,.35)}
 .ck svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}.opt small{color:var(--muted);font-size:12px}
@@ -260,6 +298,149 @@ function curPhone(){ var fp=$('fP'); var v=fp?fp.value:(PICK.phone||''); return 
 function defSvc(){ var D=doc(); if(!D||!D.svc.length) return ''; for(var i=0;i<D.svc.length;i++) if(D.svc[i].n==='كشف') return 'كشف'; return D.svc[0].n; }
 function newPerson(){ return {who:'',rel:'',relNote:'',fn:'',name:'',svc:defSvc()}; }
 if(!PICK.people) PICK.people=[{who:'',rel:'',relNote:'',fn:'',name:'',svc:''}];
+/* التخصصات في صفحة الحجز: بتتجمّع تحت اسم قصير (باطنة، أطفال…) — والتفاصيل بتفضل في كارت الدكتور.
+   ولو السكرتيرة/المدير حطوا مجموعة للدكتور بإيدهم (grp) هي اللي بتتعرض */
+var SPEC_G=[['طب الأسرة',['طب الاسره','طبيب الاسره']],['أطفال',['اطفال','حديثي الولاده','رضع']],['نسا وتوليد',['نسا','توليد','حقن مجهري']],['جلدية',['جلد','تجميل']],['أسنان',['اسنان','تقويم']],['عيون',['عيون','رمد']],
+ ['أنف وأذن',['انف','اذن','حنجر']],['عظام',['عظام','مفاصل']],['جراحة',['جراح']],['باطنة',['باطن','جهاز هضمي','كبد','سكر']],['قلب',['قلب']],['صدر وحساسية',['صدر','صدري','حساسيه']],
+ ['مخ وأعصاب',['مخ','اعصاب']],['نفسية',['نفسي']],['مسالك وكلى',['مسالك','كلى','ذكوره']],['تغذية',['تغذيه','سمنه','نحافه']],['تخاطب',['تخاطب','مهارات']],['علاج طبيعي',['علاج طبيعي','تاهيل']]];
+function specGroup(x){ if(x && x.grp) return String(x.grp); var t=' '+nArS((x&&x.spec)||'')+' '; if(!t.trim()) return '';
+  for(var i=0;i<SPEC_G.length;i++) for(var k=0;k<SPEC_G[i][1].length;k++) if(t.indexOf(SPEC_G[i][1][k])>=0) return SPEC_G[i][0];
+  return 'تخصصات تانية'; }
+function nArS(x){ return String(x||'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْ]/g,''); }
+/* ===== شكل «الجدول» لاختيار الدكتور (زي صورة جدول اليوم) — الدوس على أي سطر = اختيار الدكتور ===== */
+function specSvgD(spec,col){
+  col=col||'#F3CD33'; var s=nArS(spec).replace(/\s+/g,'');
+  function has(){ for(var i=0;i<arguments.length;i++){ if(s.indexOf(arguments[i])>=0) return true; } return false; }
+  var g;
+  if(has('اطفال','رضع','حديثيالولاده','حديثي','مواليد'))
+    g='<circle cx="24" cy="24" r="22" fill="none" stroke="'+col+'" stroke-width="2.5"/><circle cx="17" cy="22" r="2.4" fill="'+col+'"/><circle cx="31" cy="22" r="2.4" fill="'+col+'"/><path d="M16 30c2.6 3.4 13.4 3.4 16 0" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linecap="round"/>';
+  else if(has('قلب','صدر','قلبيه','قلبى'))
+    g='<path d="M24 40C10 30 6 22 10 16c3-4.5 9-4.5 12 0l2 2.5 2-2.5c3-4.5 9-4.5 12 0 4 6 0 14-14 24z" fill="'+col+'"/>';
+  else if(has('عظام','مفاصل','عظم'))
+    g='<path d="M14 34l20-20M12 12a4 4 0 1 1 6 6l-2 2M30 30l-2 2a4 4 0 1 0 6 6M12 36a4 4 0 1 0 6-6M36 18a4 4 0 1 0-6-6" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+  else if(has('جلديه','جلد','تجميل','ليزر'))
+    g='<path d="M24 8c-7 8-11 13-11 19a11 11 0 0 0 22 0c0-6-4-11-11-19z" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/><circle cx="21" cy="26" r="1.6" fill="'+col+'"/><circle cx="27" cy="30" r="1.6" fill="'+col+'"/>';
+  else if(has('نسا','توليد','حوامل','نساءوتوليد'))
+    g='<circle cx="24" cy="18" r="9" fill="none" stroke="'+col+'" stroke-width="2.6"/><path d="M24 27v13M17 34h14" stroke="'+col+'" stroke-width="2.6" stroke-linecap="round"/>';
+  else if(has('عيون','عين','رمد','بصريات'))
+    g='<path d="M6 24c6-9 30-9 36 0-6 9-30 9-36 0z" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="5.5" fill="'+col+'"/>';
+  else if(has('اسنان','سنان','فم','فك'))
+    g='<path d="M14 10c3-2 6 0 10 0s7-2 10 0c4 3 3 9 1 18-1 5-2 10-4 10-2 0-2-7-3-10-1-2-3-2-4 0-1 3-1 10-3 10-2 0-3-5-4-10-2-9-3-15 1-18z" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>';
+  else if(has('انف','اذن','حنجره','انفواذن'))
+    g='<path d="M18 36c-4 0-8-4-8-12a14 14 0 0 1 28 0c0 5-4 7-7 7s-4-2-5-4-4-2-4 2 0 7-4 7z" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linejoin="round"/>';
+  else if(has('مخ','اعصاب','عصبيه','مخواعصاب'))
+    g='<path d="M24 8c-6 0-9 4-9 8-3 0-5 3-5 6s2 5 4 6c0 4 3 6 6 6M24 8c6 0 9 4 9 8 3 0 5 3 5 6s-2 5-4 6c0 4-3 6-6 6M24 8v34" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  else if(has('مسالك','كلى','كلي','بوليه','بول'))
+    g='<path d="M24 10c7 6 11 11 11 17a11 11 0 0 1-22 0c0-6 4-11 11-17z" fill="'+col+'"/>';
+  else if(has('اسره','عائله','باطنه','باطنى','اطباءالاسره','جراحه','جراحى','مناظير','عام'))
+    g = has('اسره','عائله')
+      ? '<circle cx="15" cy="15" r="5" fill="'+col+'"/><circle cx="33" cy="15" r="5" fill="'+col+'"/><circle cx="24" cy="30" r="4" fill="'+col+'"/><path d="M8 32c0-5 3.5-8 7-8s7 3 7 8v3H8zM26 32c0-5 3.5-8 7-8s7 3 7 8v3H26zM18 42c0-4 2.6-6 6-6s6 2 6 6z" fill="'+col+'"/>'
+      : (has('جراحه','جراحى','مناظير')
+        ? '<path d="M14 10l24 24M12 8l6 2-2 6-6-2zM34 32l4 4a3 3 0 0 1-4 4l-4-4zM22 26l-9 9a3 3 0 0 1-4-4l9-9" fill="'+col+'" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<circle cx="24" cy="15" r="6" fill="none" stroke="'+col+'" stroke-width="2.6"/><path d="M14 40v-6a10 10 0 0 1 20 0v6" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linecap="round"/>');
+  else /* افتراضي: سمّاعة طبيب */
+    g='<path d="M14 10v10a8 8 0 0 0 16 0V10M14 10h-3M30 10h3M22 28v4a8 8 0 0 0 16 0" fill="none" stroke="'+col+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="38" cy="22" r="4" fill="none" stroke="'+col+'" stroke-width="2.6"/>';
+  return '<svg viewBox="0 0 48 48" width="40" height="40" style="display:block;margin:0 auto">'+g+'</svg>';
+}
+function clockSvgD(col){ col=col||'#F3CD33';
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="2" style="display:block;margin:0 auto 2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+
+function drTableHtml(ld){
+  if(!ld.length) return '';
+  var t12=function(t){ var m=String(t||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return ['',''];  var hh=+m[1]; return [(hh%12||12)+':'+m[2], hh<12?'صباحًا':'مساءً']; };
+  return '<div class="drt"><div class="drt-h"><span>العيادة</span><span>الطبيب</span><span>الموعد</span></div>'+ld.map(function(x){
+    var on=String(x.id)===String(PICK.dr), tt=x.todayT? t12(String(x.todayT).split('-')[0]) : null;
+    return '<div class="drt-r'+(on?' on':'')+'" data-dr="'+x.id+'" role="button" tabindex="0">'+
+      '<div class="drt-c"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
+      '<div class="drt-d"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+(on?'<span class="drt-ok">✔ اخترته</span>':'<span class="drt-go">دوس للحجز ‹</span>')+'</div>'+
+      '<div class="drt-t">'+(tt? '<b>'+tt[0]+'</b><small>'+tt[1]+'</small>' : '<small>مواعيد<br>قادمة</small>')+'</div></div>'; }).join('')+'</div>'; }
+/* ===================== مساعد الحجز (أسئلة جاهزة / ذكاء اصطناعي) =====================
+   المساعد بيملأ نفس بيانات الصفحة خطوة خطوة، والإرسال بيعدّي على نفس طريق الحجز بالظبط (نفس الشروط والتأكيد) */
+var BOT={};
+function botOn(){ return INFO && (INFO.bot==='rules'||INFO.bot==='ai') && !SIMPLE(); }
+function botOpen(){
+  BOT={list:[],pre:[],busy:0};
+  var o=document.createElement('div'); o.id='botOv'; o.className='botov';
+  o.innerHTML='<div class="botbx"><div class="both"><span class="botav">💬</span><div><b>مساعد الحجز</b><small>'+esc((INFO.cl&&INFO.cl.name)||'')+'</small></div><button type="button" class="botx" id="botX">✕</button></div>'+
+    '<div class="botmsgs" id="botM"></div><div class="botin" id="botIn"></div></div>';
+  document.body.appendChild(o); requestAnimationFrame(function(){ o.classList.add('show'); });
+  $('botX').onclick=botClose;
+  botSay('أهلًا بيك 👋 أنا مساعد الحجز، هحجزلك في خطوات بسيطة.');
+  if(INFO.bot==='ai'){ botSay('اكتبلي طلبك بكلامك، زي: «عايز أحجز كشف لابني يوسف عند دكتور الأطفال ورقمي 01xxxxxxxxx»، أو اختار بالأزرار.'); botAiAsk(); }
+  else botDoctor();
+}
+function botClose(){ var o=$('botOv'); if(!o) return; o.classList.remove('show'); setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },300); }
+function botSay(t,me){ var m=$('botM'); if(!m) return; var d=document.createElement('div'); d.className='bmsg '+(me?'me':'bot'); d.innerHTML=t; m.appendChild(d); m.scrollTop=m.scrollHeight; }
+function botTyping(on){ var m=$('botM'), t=$('botTy'); if(on && !t && m){ t=document.createElement('div'); t.id='botTy'; t.className='bmsg bot'; t.innerHTML='<span class="dots"><i></i><i></i><i></i></span>'; m.appendChild(t); m.scrollTop=m.scrollHeight; } else if(!on && t) t.remove(); }
+function botBtns(opts,cb){ var b=$('botIn'); if(!b) return; b.innerHTML='<div class="bbtns">'+opts.map(function(o,i){ return '<button type="button" class="bbtn'+(o.main?' main':'')+'" data-bb="'+i+'">'+o.t+'</button>'; }).join('')+'</div>';
+  [].forEach.call(b.querySelectorAll('[data-bb]'),function(x){ x.onclick=function(){ var o=opts[+x.getAttribute('data-bb')]; botSay(esc(o.say||o.t.replace(/<[^>]+>/g,' ')),1); b.innerHTML=''; cb(o.v,o); }; }); }
+function botInput(ph,type,cb,opt){ var b=$('botIn'); if(!b) return; opt=opt||{};
+  b.innerHTML='<div class="binrow"><input id="botT" '+(type==='tel'?'inputmode="tel" maxlength="11" dir="ltr"':'')+' autocomplete="off" placeholder="'+esc(ph)+'"><button type="button" class="bsend" id="botS">➤</button></div>'+(opt.extra||'');
+  var go=function(){ var v=$('botT').value.replace(/\s+/g,' ').trim(); if(!v) return; var r=cb(v); if(r===false) return; };
+  $('botS').onclick=go; $('botT').onkeydown=function(e){ if(e.key==='Enter') go(); }; if(opt.n4) $('botT').oninput=function(){ maxFour($('botT')); };
+  setTimeout(function(){ try{ $('botT').focus({preventScroll:true}); }catch(e){} },250); if(opt.bind) opt.bind(); }
+/* ذكاء اصطناعي: بيفهم الطلب ويملأ اللي يقدر عليه — والباقي بيكمّل بالأسئلة */
+function botAiAsk(){
+  botInput('اكتب طلبك هنا…','text',function(v){ botSay(esc(v),1); $('botIn').innerHTML=''; botTyping(1);
+    call({a:'botai',text:v},function(d){ botTyping(0);
+      if(!d||!d.ok){ botSay('معلش، مش قادر أفهم دلوقتي 🙏 هنكمّل بالأزرار.'); botDoctor(); return; }
+      if(d.reply) botSay(esc(d.reply));
+      if(d.doctor && INFO.docs.some(function(x){ return String(x.id)===String(d.doctor); })){ PICK.dr=String(d.doctor); draw(); }
+      BOT.pre=(d.people||[]).map(function(p){ return {name:p.name, svc:p.svc||''}; });
+      if(d.phone) BOT.phone=d.phone;
+      botNext(); }); },{extra:'<button type="button" class="blink" id="botManual">أو اختار بالأزرار ‹</button>',bind:function(){ $('botManual').onclick=function(){ $('botIn').innerHTML=''; botDoctor(); }; }});
+}
+function botNext(){ if(!PICK.dr) return botDoctor(); if(!(PICK.phhPhone && PICK.phhPhone===curPhone())) return botPhone(); botWho(); }
+function botDoctor(){
+  var L=INFO.docs.filter(function(x){ return x.todayT || (x.days&&x.days.length); });
+  if(L.length===1){ PICK.dr=String(L[0].id); draw(); botSay('الحجز عند <b>'+esc(L[0].name)+'</b>.'); return botNext(); }
+  botSay('تحب تحجز عند أنهي دكتور؟');
+  botBtns(L.map(function(x){ return {t:'<b>'+esc(x.name)+'</b><small>'+esc(x.desc||x.spec||'')+(x.todayT?' - النهاردة '+tstart(x.todayT):'')+'</small>', v:String(x.id), say:x.name}; }),function(v){ PICK.dr=v; draw(); botNext(); });
+}
+function botPhone(){
+  var setPh=function(ph){ var f=$('fP'); if(!f) return; f.value=ph; f.dispatchEvent(new Event('input',{bubbles:true}));
+    botTyping(1); var t0=Date.now(), w=setInterval(function(){
+      if(PICK.phhPhone===ph && !$('sxOv')){ clearInterval(w); botTyping(0); if(PICK.phh&&PICK.phh.length) botSay('لقيت رقمك متسجّل عندنا ✔'); botWho(); }
+      else if(Date.now()-t0>40000){ clearInterval(w); botTyping(0); botSay('النت بطيء شوية، جرّب تاني.'); botPhone(); } },400); };
+  if(BOT.phone){ var p0=BOT.phone; BOT.phone=''; botSay('رقمك <b dir="ltr">'+esc(p0)+'</b> 👍'); return setPh(p0); }
+  botSay('اكتبلي رقم موبايلك (١١ رقم)');
+  botInput('01xxxxxxxxx','tel',function(v){ v=v.replace(/[٠-٩]/g,function(c){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g,'');
+    if(!/^01\d{9}$/.test(v)){ botSay('الرقم لازم يكون ١١ رقم ويبدأ بـ 01'); return false; } botSay(v,1); $('botIn').innerHTML=''; setPh(v); });
+}
+function botWho(){
+  if(BOT.pre.length){ var p=BOT.pre.shift(); return botName(p.name, p.svc); }
+  var names=[], ow=ownerName(); if(ow) names.push(ow); (PICK.phh||[]).forEach(function(m){ if(names.indexOf(m.name)<0) names.push(m.name); });
+  names=names.filter(function(n){ return !BOT.list.some(function(x){ return x.name===n; }); });
+  botSay(BOT.list.length? 'مين كمان هيكشف؟' : 'مين اللي هيكشف؟');
+  var opts=names.map(function(n){ return {t:esc(n), v:n}; }); opts.push({t:'➕ حد تاني', v:'-'});
+  botBtns(opts,function(v){ if(v==='-'){ botSay('اكتب اسمه رباعي'); botInput('الاسم رباعي','text',function(n){ if(!name4okOnline(n)){ botSay('الاسم لازم يكون رباعي (٤ أسماء)'); return false; } botSay(esc(n),1); $('botIn').innerHTML=''; botSvc(n); },{n4:1}); } else botSvc(v); });
+}
+function botName(n,svc){ if(!name4okOnline(n)){ botSay('محتاج اسم <b>'+esc(n)+'</b> رباعي'); return botInput('الاسم رباعي','text',function(v){ if(!name4okOnline(v)){ botSay('الاسم لازم يكون رباعي (٤ أسماء)'); return false; } botSay(esc(v),1); $('botIn').innerHTML=''; botSvc(v,svc); },{n4:1}); } botSvc(n,svc); }
+function botSvc(n,pre){
+  var D=doc(), sv=(D&&D.svc&&D.svc.length)? D.svc.map(function(s){ return s.n||s; }) : [];
+  var add=function(s){ BOT.list.push({name:n, svc:s}); botMore(); };
+  if(pre && sv.indexOf(pre)>=0){ botSay('<b>'+esc(n)+'</b> - '+esc(pre)); return add(pre); }
+  if(sv.length<2) return add(sv[0]||'');
+  botSay('نوع الخدمة لـ <b>'+esc(n)+'</b>؟'); botBtns(sv.map(function(s){ return {t:esc(s), v:s}; }),add);
+}
+function botMore(){ if(BOT.pre.length) return botWho(); if(BOT.list.length>=6) return botGroup();
+  botSay('تحب تحجز لحد تاني معاك عند نفس الدكتور؟'); botBtns([{t:'أيوه',v:1},{t:'لأ، كده تمام',v:0,main:1}],function(v){ if(v) botWho(); else botGroup(); }); }
+function botGroup(){ if(BOT.list.length<2){ PICK.grpMode='s'; return botReview(); }
+  botSay('إنتو '+BOT.list.length+' - تحبوا تدخلوا مع بعض في نفس رقم الدور، ولا كل واحد بدوره؟');
+  botBtns([{t:'👥 مع بعض',v:'t'},{t:'🔢 كل واحد بدوره',v:'s'}],function(v){ PICK.grpMode=v; botReview(); }); }
+function botReview(){ var D=doc();
+  botSay('<div class="brev"><b>راجع الحجز:</b><div>👨‍⚕️ '+esc((D&&D.name)||'')+'</div><div>📅 '+esc(PICK.date?dlong(PICK.date):'')+'</div><div dir="ltr" style="text-align:right">📞 '+esc(curPhone())+'</div>'+
+    BOT.list.map(function(x,i){ return '<div>'+(i+1)+'- '+esc(x.name)+(x.svc?' - '+esc(x.svc):'')+'</div>'; }).join('')+(BOT.list.length>1?'<div>'+(PICK.grpMode==='t'?'👥 مع بعض في نفس الدور':'🔢 كل واحد بدوره')+'</div>':'')+'</div>');
+  botBtns([{t:'✔ أكّد وابعت',v:1,main:1},{t:'✏ أبدأ من الأول',v:0}],function(v){
+    if(!v){ BOT.list=[]; PICK.grpMode=null; botWho(); return; }
+    var ow=trimS(ownerName());
+    PICK.botList=BOT.list.map(function(x){ var self=(x.name===ow); return {name:x.name, rel:self?'self':'', relNote:'', owner:self?'':ow, svc:x.svc}; });
+    botSay('تمام، ببعت الطلب… ✈'); setTimeout(function(){ botClose(); send(); },600); });
+}
+function dlong(d){ try{ var x=new Date(d+'T12:00:00'); return ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1); }catch(e){ return d; } }
+document.addEventListener('click',function(e){ if(e.target && e.target.closest && e.target.closest('#botGo')) botOpen(); });
+
+function SIMPLE(){ return !!(INFO && INFO.simple); }
 function phKnown(){ var ph=curPhone(); return ph.length===11 && PICK.phhPhone===ph; }
 var ICO_ME='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
 var ICO_FAM='<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6"/><circle cx="17.2" cy="9.6" r="2.6"/><path d="M15.8 14.3c3.2-.4 5.9 1.4 5.9 4.9"/></svg>';
@@ -290,7 +471,13 @@ function relChips(i,p){ return '<div class="chips">'+relList().map(function(r){ 
 function svcHtml(i,p){ var D=doc(); if(!D||!D.svc.length) return '';
   return '<label class="l">'+F('اختار نوع الخدمة','اختاري نوع الخدمة')+'</label><div class="opts svc2">'+D.svc.map(function(s){
     return '<div class="opt'+(s.n===p.svc?' on glow':'')+'" data-sv="'+i+'|'+esc(s.n)+'"><b>'+esc(s.n)+'</b></div>'; }).join('')+'</div>'; }
+function personBlockSimple(i){
+  var p=PICK.people[i], h='<div class="pblk" id="pb'+i+'">';
+  if(PICK.people.length>1) h+='<div class="row pbh"><b>'+(i?'معاك - الشخص '+(i+1):'الشخص 1')+'</b>'+(i?'<button type="button" class="px2" data-rm="'+i+'">✕ شيل</button>':'')+'</div>';
+  h+='<label class="l">'+(i?'اسمه رباعي':'الاسم رباعي')+'</label><input class="n4" data-sn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name||'')+'">';
+  return h+svcHtml(i,p)+'</div>'; }
 function personBlock(i){
+  if(SIMPLE()) return personBlockSimple(i);
   var p=PICK.people[i], reg=hasHH(), h='', ow=ownerName(), meTaken=PICK.people.some(function(x,j){ return j!==i && x.who==='me'; });
   h+='<div class="pblk" id="pb'+i+'">';
   if(PICK.people.length>1) h+='<div class="row pbh"><b>الشخص '+(i+1)+'</b>'+(i?'<button type="button" class="px2" data-rm="'+i+'">✕ شيل</button>':'')+'</div>';
@@ -366,6 +553,10 @@ function sxDraw(){
     var dau=(PICK.people[SX.pi]||{}).rel==='daughter';
     h='<div class="cfm"><span class="imp">⚠️ مهم</span><div class="nm" style="margin-top:10px">'+(dau?'حضرتك مامتها؟':'حضرتك مامته؟')+'</div><div class="hint">'+(dau?'عشان نسجّل اسمها على اسم والدها':'عشان نسجّل اسمه على اسم والده')+'</div></div>'+
       '<div class="yn"><button type="button" class="btn" id="sxY">✔ أيوه، أنا '+(dau?'مامتها':'مامته')+'</button><button type="button" class="btn ghost2" id="sxN">لأ</button></div>';
+  } else if(st==='grp'){
+    h='<div class="sh-t">إنتو '+SX.n+' عند نفس الدكتور</div><div class="sh-s">تحبوا تدخلوا مع بعض في نفس رقم الدور، ولا كل واحد بدوره؟</div>'+
+      '<div class="gend"><button type="button" class="gb" data-sxgr="t"><span class="em">👥</span><b>مع بعض</b><small class="nick">نفس رقم الدور</small></button>'+
+      '<button type="button" class="gb" data-sxgr="s"><span class="em">🔢</span><b>كل واحد بدوره</b><small class="nick">كل واحد ليه رقم</small></button></div>';
   } else if(st==='fa'){
     h='<div class="sh-t">هنستأذنك</div><div class="sh-s">محتاجين اسم والد الطفل الرباعي - بيتكتب مرة واحدة بس</div>'+
       '<input class="big n4" id="sxFa" autocomplete="off" placeholder="اسم الأب رباعي" value="'+esc(SX.fa||'')+'"><div class="sxerr" id="sxE"></div>'+
@@ -376,6 +567,7 @@ function sxDraw(){
   var B=function(id,fn){ var e=$(id); if(e) e.onclick=fn; };
   [].forEach.call(inn.querySelectorAll('[data-sxg]'),function(b){ b.onclick=function(){ SX.g=b.getAttribute('data-sxg');
     var r=ownerRec(); if(r){ SX.name=r; SX.pick=r; sxOpen('c'); } else sxOpen('n'); }; });
+  [].forEach.call(inn.querySelectorAll('[data-sxgr]'),function(b){ b.onclick=function(){ PICK.grpMode=b.getAttribute('data-sxgr'); sxClose(); setTimeout(send,380); }; });
   [].forEach.call(inn.querySelectorAll('[data-sxp]'),function(b){ b.onclick=function(){ SX.pick=b.getAttribute('data-sxp'); SX.name=SX.pick; sxDraw(); }; });
   B('sxPh',function(){ sxClose(); PICK.phhPhone=''; PICK.phh=[]; var fp=$('fP'); if(fp){ fp.value=''; draw(); setTimeout(function(){ var f2=$('fP'); if(f2) f2.focus(); },60); } });
   var nm=$('sxNm'); if(nm){ nm.oninput=function(){ maxFour(nm); SX.name=nm.value; if(SX.pick && SX.pick!==nm.value) SX.pick=''; $('sxE').textContent=''; }; }
@@ -386,6 +578,9 @@ function sxDraw(){
   B('sxBk',function(){ var p=PICK.people[SX.pi]; if(p) p.rel=''; sxClose(); draw(); });
   B('sxY',function(){
     if(SX.step==='c'){ PICK.osex=SX.g; if(!ownerRec()){ PICK.ownerName=SX.name; PICK.ownerPick=SX.pick||'-'; } PICK.ownerConf=1;
+      /* تسجيل مبدئي فوري: الاسم يظهر تحت الرقم دلوقتي، ويتحفظ في الشيت (الملف بيتعمل لما يحجز وتأكده السكرتيرة) */
+      if(!hasHH()){ PICK.phh=[{name:SX.name, own:1, pre:1}]; PICK.ownerPick=''; }
+      call({a:'obpre',phone:curPhone(),name:(ownerRec()||SX.name),osex:SX.g},function(){});
       PICK.people.forEach(function(p){ if((PICK.osex==='m'&&p.rel==='husband')||(PICK.osex==='f'&&p.rel==='wife')) p.rel=''; });
       var g=SX.g; $('sxIn').innerHTML='<div class="sxstep sxdone"><div class="okc">✔</div><div class="sh-t">تمام، شكرًا'+(g==='f'?' يا ست الكل':' يا باشا')+'</div></div>';
       if(!nickOn()) $('sxIn').querySelector('.sh-t').textContent='تمام، شكرًا';
@@ -400,15 +595,17 @@ function personsHtml(){
   if(!phKnown()) return '';
   var h=PICK.people.map(function(p,i){ return personBlock(i); }).join('');
   var last=PICK.people[PICK.people.length-1];
+  if(SIMPLE()){ if(PICK.people.length<8) h+='<button type="button" class="btn out addp" id="addP">➕ إضافة حد معايا (هيدخل معايا في نفس الدور)</button>'; return h; }
   if(last.who && PICK.people.length<8) h+='<button type="button" class="btn out addp" id="addP">➕ إضافة شخص تاني</button>';
   return h;
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
   call({a:'obhh',phone:ph},function(d){ if(curPhone()!==ph) return; PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.ownerPick=''; PICK.ownerConf=0; PICK.fatherName='';
     PICK.osex=(d&&(d.osex==='m'||d.osex==='f'))? d.osex : ''; PICK.people=[newPerson()]; draw();
-    if(!PICK.osex){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
+    if(!PICK.osex && !SIMPLE()){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
 function draw(){
-  var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>';
+  var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>'+
+    (botOn() && INFO.docs.length? '<button type="button" class="botbtn" id="botGo"><span>💬</span><b>احجز مع المساعد</b><small>'+(INFO.bot==='ai'?'اكتبله طلبك بكلامك':'هيسألك خطوة خطوة')+'</small></button>' : '');
   if(!INFO.docs.length){
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
       '<p class="meta">مفيش دكاترة متاحين للحجز النهاردة. جرّب تاني بعد شوية'+
@@ -416,14 +613,16 @@ function draw(){
     return;
   }
   if(INFO.docs.length>1){
-    var specs=[]; INFO.docs.forEach(function(x){ var sp=(x.spec||'').trim(); if(sp&&specs.indexOf(sp)<0)specs.push(sp); });
-    var q=(PICK.q||'').trim(), sf=PICK.spec||'';
-    var ld=INFO.docs.filter(function(x){ if(sf&&(x.spec||'').trim()!==sf)return false; if(q&&(x.name||'').indexOf(q)<0)return false; return true; });
+    var specs=[], cnt={}; INFO.docs.forEach(function(x){ var g=specGroup(x); if(!g) return; if(specs.indexOf(g)<0) specs.push(g); cnt[g]=(cnt[g]||0)+1; });
+    specs.sort(function(a,b){ return (a==='تخصصات تانية')-(b==='تخصصات تانية') || a.localeCompare(b,'ar'); });
+    var q=(PICK.q||'').trim(), sf=PICK.spec||''; if(sf && specs.indexOf(sf)<0) sf=PICK.spec='';
+    var ld=INFO.docs.filter(function(x){ if(sf&&specGroup(x)!==sf)return false; if(q&&(x.name||'').indexOf(q)<0)return false; return true; });
     ld.sort(function(a,b){ return (b.todayT?1:0)-(a.todayT?1:0); });
     h+='<label class="l">اختار الدكتور</label>';
     h+='<input id="drQ" class="search" placeholder="🔎 ابحث باسم الدكتور" value="'+esc(q)+'">';
-    if(specs.length>1) h+='<div class="chips"><button type="button" class="chip'+(!sf?' on':'')+'" data-sp="">كل التخصصات</button>'+specs.map(function(sp){ return '<button type="button" class="chip'+(sf===sp?' on':'')+'" data-sp="'+esc(sp)+'">'+esc(sp)+'</button>'; }).join('')+'</div>';
-    h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
+    if(specs.length>1) h+='<div class="spwrap"><span class="spico">🩺</span><select id="spSel" class="spsel"><option value="">كل التخصصات ('+INFO.docs.length+')</option>'+specs.map(function(sp){ return '<option value="'+esc(sp)+'"'+(sf===sp?' selected':'')+'>'+esc(sp)+' ('+cnt[sp]+')</option>'; }).join('')+'</select></div>';
+    if(INFO.drstyle==='table') h+=drTableHtml(ld);
+    else h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
       var tt=x.todayT? '<small class="tdy">النهاردة الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
       return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+'</div>';
     }).join('')+'</div>';
@@ -456,6 +655,7 @@ function draw(){
   var Q=function(sel,fn){ [].forEach.call(document.querySelectorAll(sel),fn); };
   var ix=function(v){ var a=String(v).split('|'); return {i:+a[0], v:a.slice(1).join('|')}; };
   Q('[data-who]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-who')), p=PICK.people[o.i]; p.who=o.v; if(o.v==='me'){ p.rel=''; } PICK._go='#pb'+o.i; draw(); }; });
+  Q('[data-sn]',function(e){ e.oninput=function(){ maxFour(e); PICK.people[+e.getAttribute('data-sn')].name=e.value; }; });
   Q('[data-rr]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-rr')), p=PICK.people[o.i]; if(p.rel!==o.v){ p.fn=''; p.name=''; } p.rel=o.v; p.relErr=0;
     if(o.v==='husband' && PICK.fatherName && !p.name) p.name=PICK.fatherName;
     PICK._go='#pb'+o.i; draw(); if(momKid(o.v)){ SX={pi:o.i}; sxOpen('mom'); } }; });
@@ -473,6 +673,7 @@ function draw(){
   pvDraw();
   var dq=$('drQ'); if(dq){ dq.oninput=function(){ PICK.q=this.value; var p=this.selectionStart; draw(); var n=$('drQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }; }
   Q('[data-sp]',function(e){ e.onclick=function(){ PICK.spec=e.getAttribute('data-sp'); draw(); }; });
+  var ss=$('spSel'); if(ss) ss.onchange=function(){ PICK.spec=ss.value; draw(); };
   Q('[data-dr]',function(e){ e.onclick=function(){ PICK.dr=e.getAttribute('data-dr'); PICK.date=''; PICK.people.forEach(function(p){ p.svc=''; }); PICK._scroll=1; draw(); }; });
   Q('[data-dt]',function(e){ e.onclick=function(){ PICK.date=e.getAttribute('data-dt'); draw(); }; });
   if($('fGo')) $('fGo').onclick=send;
@@ -486,7 +687,15 @@ function goTo(sel,msg){ var e=$('fE'); if(e) e.textContent=msg||''; var el=docum
   if(/^(INPUT|TEXTAREA)$/.test(el.tagName)) setTimeout(function(){ try{ el.focus({preventScroll:true}); }catch(x){ el.focus(); } },400); }
 function trimS(v){ return String(v||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); }
 /* يجهّز بيانات كل شخص — ولو فيه حاجة ناقصة يرجّع مكانها ورسالتها */
+function collectSimple(){ var out=[];
+  for(var i=0;i<PICK.people.length;i++){ var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'', nm=trimS(p.name);
+    if(!name4okOnline(nm)) return {sel:b+'[data-sn]', msg:'اكتب الاسم رباعي (٤ أسماء)'+who};
+    if(!p.svc && doc() && doc().svc.length) return {sel:b+'[data-sv]', msg:'اختار الخدمة'+who};
+    out.push({name:nm, rel:i?'':'self', relNote:'', owner:i?trimS(PICK.people[0].name):'', svc:p.svc}); }
+  return {list:out}; }
 function collect(){
+  if(PICK.botList && PICK.botList.length) return {list:PICK.botList};
+  if(SIMPLE()) return collectSimple();
   var D=doc(), ow=trimS(ownerName()), out=[];
   for(var i=0;i<PICK.people.length;i++){
     var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'';
@@ -516,7 +725,7 @@ function collect(){
   return {list:out};
 }
 function send(){
-  if(curPhone().length===11 && PICK.phhPhone===curPhone() && !PICK.osex){ SX={}; sxOpen('g'); return; }
+  if(!SIMPLE() && curPhone().length===11 && PICK.phhPhone===curPhone() && !PICK.osex){ SX={}; sxOpen('g'); return; }
   var D=doc(), b=$('fGo'), e=$('fE');
   if(!D) return goTo('[data-dr]','اختار الدكتور الأول');
   if(!PICK.date) return goTo('[data-dt]','اختار اليوم');
@@ -524,9 +733,12 @@ function send(){
   if(ph.length!==11) return goTo('#fP',ERR.phone);
   if(PICK.phhPhone!==ph){ loadHH(); return goTo('#fP','⏳ لسه بندوّر على الرقم — ثانية واحدة وجرّب تاني'); }
   var C=collect(); if(!C.list) return goTo(C.sel,C.msg);
+  /* أكتر من شخص عند نفس الدكتور: يدخلوا مع بعض في نفس الدور؟ (في الوضع البسيط معاه = نفس الدور على طول) */
+  if(C.list.length>1 && !SIMPLE() && PICK.grpMode==null){ SX={n:C.list.length}; sxOpen('grp'); return; }
+  var gTog=SIMPLE() || PICK.grpMode==='t';
   b.disabled=true; b.textContent='⏳ بنبعت طلبك…'; e.textContent='';
   var rid=PICK.rid || (PICK.rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,''));
-  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list,osex:PICK.osex||''};
+  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; return y; }),osex:PICK.osex||''};
   var tries=0;
   (function go(){
     call(payload,function(d){
@@ -538,7 +750,7 @@ function send(){
         if(d.e==='closed'){ e.textContent=whyText(d); return; }
         e.textContent=(ERR[d.e]||ERR.net)+who; return;
       }
-      PICK.rid=''; $('tP').value=ph;
+      PICK.rid=''; PICK.grpMode=null; PICK.botList=null; $('tP').value=ph;
       var fail=(!d.ok && C.list[d.at])? {name:C.list[d.at].name, why:ERR[d.e]||ERR.net} : null;
       if(d.desk){ showSent(D, okL, PICK.date, fail); return; }
       $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';
