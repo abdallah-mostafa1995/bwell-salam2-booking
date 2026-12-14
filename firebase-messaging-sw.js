@@ -11,6 +11,7 @@ if (CFG && CFG.apiKey) {
     return self.registration.showNotification(d.title || '🌐 طلب حجز جديد', {
       body: d.body || 'افتحي المكتب وأكّدي',
       icon: 'icon-192.png', badge: 'icon-192.png', tag: 'desk', renotify: true,
+      silent: false, requireInteraction: true, vibrate: [400, 150, 400, 150, 600],   /* اهتزاز طويل ويفضل ظاهر لحد ما الموظفة تفتحه */
       data: { link: d.link || 'desk.html' }
     });
   });
