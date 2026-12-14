@@ -326,7 +326,7 @@ function fcmEnable(){
         try{ if(!firebase.apps.length) firebase.initializeApp(cfg); }catch(e){}
         firebase.messaging().getToken({vapidKey:ST.fcm.vapid, serviceWorkerRegistration:reg}).then(function(tok){
           if(!tok){ toast('ما قدرناش نفعّل — جرّبي تاني',1); return; }
-          call({a:'fcmreg',t:TOK,token:tok},function(d){ if(d&&d.ok){ localStorage.setItem('fcmok','1'); toast('✅ الإشعارات اتفعّلت — هتوصلك حتى والمكتب مقفول'); if(V==='set') drawSet(); } else toast('ما اتسجّلش — جرّبي تاني',1); });
+          call({a:'deskfcm',t:TOK,token:tok},function(d){ if(d&&d.ok){ localStorage.setItem('fcmok','1'); toast('✅ الإشعارات اتفعّلت — هتوصلك حتى والمكتب مقفول'); if(V==='set') drawSet(); } else toast('ما اتسجّلش — جرّبي تاني',1); });
         }).catch(function(){ toast('ما قدرناش نفعّل الإشعارات — جرّبي تاني',1); });
       }).catch(function(){ toast('ملف الإشعارات مش موجود على الموقع (firebase-messaging-sw.js)',1); });
     },function(){ toast('محتاجة نت',1); }); },function(){ toast('محتاجة نت',1); });
