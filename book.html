@@ -489,6 +489,8 @@ function oneWord(el){ var v=el.value.replace(/\s+/g,''); if(v!==el.value) el.val
 function maxN(el,N){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
   if(w.length>N) v=w.slice(0,N).join(' '); else if(w.length===N && /\s$/.test(v)) v=w.join(' '); if(v!==el.value) el.value=v; }
 function relW(c){ for(var i=0;i<REL_ONLINE.length;i++) if(REL_ONLINE[i][0]===c) return REL_ONLINE[i][1]; return ''; }
+/* الاسم الزيادة اللي جه من اسم الابن الخماسي بيظهر «الأب» بس (من غير «زوج») عشان منحرجش حد */
+function extLbl(c){ return (c==='husband'||c==='father')? 'الأب' : relW(c); }
 function firstReg(){ return !!(INFO && INFO.firstreg); }
 function maxFour(el){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
   if(w.length>4) v=w.slice(0,4).join(' ');
@@ -528,7 +530,7 @@ function personBlock(i){
   if(reg){
     h+='<label class="l">مين اللي هيكشف؟</label><div class="who2">'+
       (meTaken?'':'<div class="wc'+(p.who==='me'?' on':'')+'" data-who="'+i+'|me"><i class="wi">'+ICO_ME+'</i><b>أنا اللي هكشف</b><small>'+(ownerName()?esc(ownerName()):'الحجز باسمك')+'</small></div>')+
-      '<div class="wc'+(p.who==='fam'?' on':'')+'" data-who="'+i+'|fam"><i class="wi">'+ICO_FAM+'</i><b>حد من أسرتي</b><small>ابن، ابنة، زوجة، أب…</small></div></div>';
+      '<div class="wc'+(p.who==='fam'?' on':'')+'" data-who="'+i+'|fam"><i class="wi">'+ICO_FAM+'</i><b>حد من أسرتي</b><small>'+(PICK.osex==='f'?'ابن، ابنة، زوج، أب…':'ابن، ابنة، زوجة، أب…')+'</small></div></div>';
   } else {
     h+='<label class="l">الحجز ده لمين؟</label><div class="chips">'+
       (meTaken?'':'<button type="button" class="chip'+(p.who==='me'?' on':'')+'" data-who="'+i+'|me">👤 ليا أنا</button>')+
@@ -584,7 +586,7 @@ function rvLine(k,lab,val,sub){
 /* معاينة الأسماء وهو بيكتب */
 function wizPv(){ var T=nTok(SX.k), fm=SX.g==='f', rl=SX.rel, kid=(rl==='son'||rl==='daughter');
   if(SX.step==='k5'){ if(T.length<5) return ''; var a=T.slice(0,4).join(' '), b=T.slice(1).join(' ');
-    return '✔ '+(kid?(rl==='son'?'الابن':'البنت'):relW(rl))+': <b>'+esc(a)+'</b><br>✔ '+(kid?(fm?'الأب (زوجك)':'الأب (حضرتك)'):'الأب (والدكم)')+': <b>'+esc(b)+'</b>'; }
+    return '✔ '+(kid?(rl==='son'?'الابن':'البنت'):relW(rl))+': <b>'+esc(a)+'</b><br>✔ '+(kid?(fm?'الأب':'الأب (حضرتك)'):'الأب (والدكم)')+': <b>'+esc(b)+'</b>'; }
   if(SX.step==='fn'){ var f=nTok(SX.fn)[0]||''; return f? 'اسمك هيتسجّل كده: <b>'+esc(f+' '+SX.base)+'</b>' : ''; }
   return ''; }
 /* آخر خطوة في «لحد تاني»: نحفظ صاحب الرقم والأسماء الزيادة ونجهّز الفورم */
@@ -592,7 +594,7 @@ function wizFinish(){
   var ph=curPhone(), own=trimS(SX.owner||''), p=PICK.people[0];
   PICK.osex=SX.g; PICK.ownerConf=1; PICK.ownerName=own; PICK.ownerNoName=own?0:1; PICK.ownerPick=''; PICK.wasNew=1; PICK.ext=(SX.ext||[]).slice();
   var mem=[]; if(own) mem.push({name:own, own:1, pre:1});
-  PICK.ext.forEach(function(x){ mem.push({name:x.name, rel:relW(x.rel), rc:x.rel, pre:1}); });
+  PICK.ext.forEach(function(x){ mem.push({name:x.name, rel:extLbl(x.rel), rc:x.rel, pre:1}); });
   var ext=PICK.ext.slice(); if(firstReg()){ mem.push({name:SX.pat, rel:relW(SX.rel), rc:SX.rel, pre:1}); ext.push({name:SX.pat, rel:SX.rel}); }
   PICK.phh=mem;
   call({a:'obpre',phone:ph,name:own,noname:own?0:1,osex:SX.g,ext:ext},function(){});
@@ -613,7 +615,7 @@ function sxDraw(){
     var fm=SX.g==='f';
     h='<div class="sh-t">الحجز '+(fm?'ليكي':'ليك')+' ولا لحد تاني؟</div>'+
       '<div class="gend"><button type="button" class="gb" data-sxw="me"><span class="em">🙋</span><b>ليا أنا</b></button>'+
-      '<button type="button" class="gb" data-sxw="fam"><span class="em">👨‍👩‍👧</span><b>لحد تاني</b><small class="nick">ابن، بنت، زوجة…</small></button></div>';
+      '<button type="button" class="gb" data-sxw="fam"><span class="em">👨‍👩‍👧</span><b>لحد تاني</b><small class="nick">'+(fm?'ابن، بنت، زوج…':'ابن، بنت، زوجة…')+'</small></button></div>';
   } else if(st==='n'){
     var reg=hasHH();
     h='<div class="sh-t">اسم صاحب الرقم رباعي</div><div class="sh-s">'+(SX.g==='f'?'اكتبي اسمك زي ما هو في البطاقة':'اكتب اسمك زي ما هو في البطاقة')+'</div>'+
@@ -640,7 +642,7 @@ function sxDraw(){
       '<div class="rvr"><span>اليوم</span><b>'+esc(dl(PICK.date))+'</b></div>'+
       '<div class="rvr"><span>رقم التليفون</span><b dir="ltr">'+esc(V.ph)+'</b></div>'+
       ((PICK.wasNew && (PICK.ownerName||PICK.ownerNoName))? rvLine('o','صاحب الرقم (حضرتك)', PICK.ownerName||'بدون اسم - دوس ✏️ لو حابب تكتبه') : '')+
-      (PICK.ext||[]).map(function(x,j){ return rvLine('x'+j, relW(x.rel)||'من الأسرة', x.name); }).join('')+
+      (PICK.ext||[]).map(function(x,j){ return rvLine('x'+j, extLbl(x.rel)||'من الأسرة', x.name); }).join('')+
       V.list.map(function(x,i){ var p=PICK.people[i]||{}; return rvLine(p.fix?'p'+i:'g'+i, (V.list.length>1?'الشخص '+(i+1):'اللي هيكشف')+(x.rel&&x.rel!=='self'&&relW(x.rel)?' - '+relW(x.rel):''), x.name, x.svc); }).join('')+
       (V.list.length>1?'<div class="rvr"><span>الدخول</span><b>'+(V.tog?'مع بعض في نفس الدور':'كل واحد بدوره')+'</b></div>':'')+
       (V.note?'<div class="rvr"><span>ملاحظة</span><b>'+esc(V.note)+'</b></div>':'')+'</div>'+
@@ -653,7 +655,7 @@ function sxDraw(){
     var fm2=SX.g==='f', rl=SX.rel, kid=(rl==='son'||rl==='daughter');
     var lab={son:'اسم ابنك',daughter:'اسم بنتك',brother:fm2?'اسم أخوكي':'اسم أخوك',sister:fm2?'اسم أختك':'اسم أختك',father:fm2?'اسم والدك':'اسم والدك',mother:'اسم والدتك',wife:'اسم زوجتك',husband:'اسم زوجك'}[rl]||'الاسم';
     h='<div class="sh-t">'+lab+(st==='k5'?' خماسي':' رباعي')+'</div>'+
-      (st==='k5'? '<div class="sh-s">'+(kid? 'يعني اسمه + اسم والده الرباعي - مثال: يوسف أحمد محمد علي حسن' : 'يعني اسمه + اسم والدكم الرباعي - مثال: محمود أحمد محمد علي حسن')+'</div>' : '<div class="sh-s">زي ما هو في البطاقة</div>')+
+      (st==='k5'? '<div class="sh-s">'+({son:'يعني اسمه + اسم والده الرباعي - مثال: يوسف أحمد محمد علي حسن', daughter:'يعني اسمها + اسم والدها الرباعي - مثال: أميرة أحمد محمد علي حسن', brother:'يعني اسمه + اسم والدكم الرباعي - مثال: محمود أحمد محمد علي حسن', sister:'يعني اسمها + اسم والدكم الرباعي - مثال: سارة أحمد محمد علي حسن'}[rl]||'')+'</div>' : '<div class="sh-s">زي ما هو في البطاقة</div>')+
       '<input class="big n4" id="sxK" autocomplete="off" placeholder="'+(st==='k5'?'٥ أسماء':'٤ أسماء')+'" value="'+esc(SX.k||'')+'"><div class="sxpv" id="sxPv">'+wizPv()+'</div><div class="sxerr" id="sxE"></div>'+
       '<button type="button" class="btn" id="sxWk">التالي</button><button type="button" class="sxlink" id="sxWb">↩ رجوع</button>';
   } else if(st==='fn'){
