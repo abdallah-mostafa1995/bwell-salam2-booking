@@ -97,6 +97,7 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .btn.btn.warn:active:not(:disabled){background:linear-gradient(180deg,#C88A1F,#E6A93A 60%,#FFD98A);box-shadow:inset 5px 5px 10px rgba(110,70,10,.55),inset -5px -5px 10px rgba(255,230,170,.6)}
 .btn.btn.out:active:not(:disabled),.btn.btn.grey:active:not(:disabled),.btn.btn.ghost:active:not(:disabled),.btn.btn.ghost2:active:not(:disabled){background:linear-gradient(180deg,#EFEAE0,#FBF9F4);border-color:#CFC6B4;box-shadow:inset 5px 5px 10px #CFC6B4,inset -5px -5px 10px #FFFFFF}
 .btn.btn:disabled{opacity:.55;transform:none}
+.altlink{background:none;border:0;color:#8a6d1c;font-size:13px;text-decoration:underline;padding:8px 0 0;font-family:inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -244,8 +245,8 @@ function drawNew(){
   var TD=todayDocs();
   NB={ph:'',dr:'',date:'',hh:[],p:[{name:'',rel:'self',relNote:'',svc:'كشف'}]};
   $('v-new').innerHTML='<div class="card"><h2>➕ حجز جديد</h2>'+
-    '<label class="l">رقم التليفون</label><input id="nPh" inputmode="tel" maxlength="11" dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx">'+
-    '<div id="nHH"></div>'+
+    '<div id="nPhW"><label class="l">رقم التليفون</label><input id="nPh" inputmode="tel" maxlength="11" dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx"></div>'+
+    '<div id="nAlt"></div><div id="nHH"></div>'+
     '<label class="l">الدكتور</label><input id="nDq" placeholder="🔎 ابحثي باسم الدكتور" autocomplete="off"><select id="nDr" style="margin-top:6px"><option value="">— اختاري —</option>'+TD.map(function(d){ return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.spec?' — '+esc(d.spec):'')+'</option>'; }).join('')+'</select>'+
     (TD.length?'':'<div class="meta" style="margin-top:6px">مفيش دكاترة النهاردة — ضيفي دكتور من «⚙ ضبط الأونلاين».</div>')+
     '<div id="nDayW"></div>'+
@@ -265,6 +266,19 @@ function drawNew(){
   $('nDr').onchange=fillDr;
   $('nDq').oninput=function(){ var q=this.value.trim(); [].forEach.call($('nDr').options,function(o){ if(!o.value) return; o.hidden= !!q && o.textContent.indexOf(q)<0; });
     var vis=[].filter.call($('nDr').options,function(o){ return o.value && !o.hidden; }); if(vis.length===1){ $('nDr').value=vis[0].value; fillDr(); } };
+  /* من غير تليفون: بالرقم القومي أو بالاسم بس (شخص واحد) */
+  var altDraw=function(){ var h;
+    if(!NB.alt) h='<button type="button" class="altlink" id="nAltT">'+(NB.altOpen?'▴':'▾')+' تسجيل بطريقة تانية (من غير تليفون)</button>'+(NB.altOpen?'<div class="chips" style="margin-top:6px"><button type="button" data-nalt="nid">🪪 بالرقم القومي</button><button type="button" data-nalt="name">✍️ بالاسم بس</button></div>':'');
+    else h=(NB.alt==='nid'? '<label class="l">الرقم القومي (١٤ رقم)</label><input id="nNid" inputmode="numeric" maxlength="14" dir="ltr" autocomplete="off" placeholder="2xxxxxxxxxxxxx"><div class="meta" id="nNidM" style="margin-top:4px"></div>'
+        : '<div class="meta" style="margin-top:6px">✍️ تسجيل بالاسم بس - العيادة هتدّيله رقم داخلي يتسجّل عليه ملفه.</div>')+'<button type="button" class="altlink" id="nAltB">↩ رجوع للتليفون</button>';
+    $('nAlt').innerHTML=h; $('nPhW').style.display=NB.alt?'none':''; $('nAdd').style.display=NB.alt?'none':'';
+    if($('nAltT')) $('nAltT').onclick=function(){ NB.altOpen=!NB.altOpen; altDraw(); };
+    [].forEach.call(document.querySelectorAll('[data-nalt]'),function(b){ b.onclick=function(){ NB.alt=b.getAttribute('data-nalt'); NB.hh=[]; $('nHH').innerHTML=''; NB.p=[{name:'',rel:'self',relNote:'',svc:nbSvc()}]; nbDraw(); altDraw(); }; });
+    if($('nAltB')) $('nAltB').onclick=function(){ NB.alt=''; NB.altOpen=false; altDraw(); };
+    if($('nNid')) $('nNid').oninput=function(){ var v=this.value.replace(/\D/g,''); if(v!==this.value) this.value=v; var m=$('nNidM');
+      if(v.length<14){ m.textContent=''; return; } if(!/^[23]\d{13}$/.test(v)){ m.innerHTML='<span style="color:#b33">الرقم القومي لازم يبدأ بـ ٢ أو ٣</span>'; return; }
+      m.textContent='✔ '+((+v.charAt(12))%2?'ذكر':'أنثى')+' - مواليد '+(v.charAt(0)==='2'?'19':'20')+v.slice(1,3)+'/'+v.slice(3,5)+'/'+v.slice(5,7); }; };
+  altDraw();
   $('nAdd').onclick=function(){ NB.p.push({name:'',rel:'son',relNote:'',svc:nbSvc()}); nbDraw(); };
   $('nPh').oninput=function(){ var v=this.value.replace(/\D/g,''); if(v!==this.value) this.value=v; $('nHH').innerHTML='';
     if(/^01[0125]\d{8}$/.test(v)) call({a:'obhh',phone:v},function(d){ NB.hh=(d&&d.members)||[]; if(!NB.hh.length){ $('nHH').innerHTML='<div class="meta" style="margin-top:6px">رقم جديد — اكتبي اسم صاحب الرقم الأول.</div>'; return; }
@@ -277,7 +291,9 @@ function drawNew(){
         b.classList.add('on'); nbDraw(); }; }); }); };
   $('nGo').onclick=function(){
     var ph=$('nPh').value.replace(/\D/g,''), btn=this;
-    if(!/^01[0125]\d{8}$/.test(ph)){ toast(ERR.phone,1); return; }
+    if(NB.alt==='nid'){ ph=($('nNid')||{}).value||''; if(!/^[23]\d{13}$/.test(ph)){ toast('اكتبي الرقم القومي صح (١٤ رقم)',1); return; } NB.p=NB.p.slice(0,1); NB.p[0].rel='self'; }
+    else if(NB.alt==='name'){ ph=NB.altNo||(NB.altNo='9'+String(Math.floor(1000000+Math.random()*8999999))); NB.p=NB.p.slice(0,1); NB.p[0].rel='self'; }
+    else if(!/^01[0125]\d{8}$/.test(ph)){ toast(ERR.phone,1); return; }
     if(!NB.dr){ toast(ERR.dr,1); return; } if(!NB.date){ toast('اختاري اليوم',1); return; }
     var own=(NB.hh.filter(function(m){ return m.own; })[0]||{}).name || (NB.p.filter(function(p){ return p.rel==='self'; })[0]||{}).name || '';
     var people=[], bad='';

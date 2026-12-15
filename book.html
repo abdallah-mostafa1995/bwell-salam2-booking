@@ -408,7 +408,7 @@ function botPhone(){
       if(PICK.phhPhone===ph && !$('sxOv')){ clearInterval(w); botTyping(0); if(PICK.phh&&PICK.phh.length) botSay('لقيت رقمك متسجّل عندنا ✔'); botWho(); }
       else if(Date.now()-t0>40000){ clearInterval(w); botTyping(0); botSay('النت بطيء شوية، جرّب تاني.'); botPhone(); } },400); };
   if(BOT.phone){ var p0=BOT.phone; BOT.phone=''; botSay('رقمك <b dir="ltr">'+esc(p0)+'</b> 👍'); return setPh(p0); }
-  botSay('اكتبلي رقم موبايلك (١١ رقم)');
+  botSay('اكتب رقم موبايلك إنت (١١ رقم) — حتى لو الحجز لابنك أو لحد من أسرتك 📱');
   botInput('01xxxxxxxxx','tel',function(v){ v=v.replace(/[٠-٩]/g,function(c){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g,'');
     if(!/^01\d{9}$/.test(v)){ botSay('الرقم لازم يكون ١١ رقم ويبدأ بـ 01'); return false; } botSay(v,1); $('botIn').innerHTML=''; setPh(v); });
 }
@@ -418,12 +418,36 @@ function botWho(){
   names=names.filter(function(n){ return !BOT.list.some(function(x){ return x.name===n; }); });
   botSay(BOT.list.length? 'مين كمان هيكشف؟' : 'مين اللي هيكشف؟');
   var opts=names.map(function(n){ return {t:esc(n), v:n}; }); opts.push({t:'➕ حد تاني', v:'-'});
-  botBtns(opts,function(v){ if(v==='-'){ botSay('اكتب اسمه رباعي'); botInput('الاسم رباعي','text',function(n){ if(!name4okOnline(n)){ botSay('الاسم لازم يكون رباعي (٤ أسماء)'); return false; } botSay(esc(n),1); $('botIn').innerHTML=''; botSvc(n); },{n4:1}); } else botSvc(v); });
+  if(BOT.list.length) opts.push({t:'↩ لأ، كده كفاية', v:'#'});
+  botBtns(opts,function(v){ if(v==='#') return botGroup(); if(v==='-') return botNew(); botSvc(v); });
+}
+/* رجوع خطوة في المساعد */
+function botBack(fn){ return {extra:'<button type="button" class="blink" id="botBk">↩ رجوع</button>', bind:function(){ $('botBk').onclick=function(){ botSay('↩ رجوع',1); $('botIn').innerHTML=''; fn(); }; }}; }
+function botOpt(a,b){ for(var k in b) a[k]=b[k]; return a; }
+/* «حد تاني»: لو وضع صلة القرابة شغال بنسأل عليها (اختياري) والاسم بيتكمّل لوحده زي الفورم */
+function botNew(){
+  if(SIMPLE() || !ownerName()) return botNewName('');
+  botSay('صلة قرابته لصاحب الرقم؟ <small style="opacity:.7">(اختياري)</small>');
+  var o=relList().map(function(r){ return {t:esc(r[1]), v:r[0]}; }); o.push({t:'تخطّي', v:''}); o.push({t:'↩ رجوع', v:'#'});
+  botBtns(o,function(v){ if(v==='#') return botWho(); botNewName(v); });
+}
+function botNewName(rel){
+  var back=botBack(function(){ botNew(); });
+  if(rel && REL_AUTO[rel]){
+    if(momKid(rel) && !name4okOnline(PICK.fatherName)){
+      botSay('محتاجين اسم والد الطفل رباعي (بيتكتب مرة واحدة بس)');
+      return botInput('اسم الأب رباعي','text',function(v){ if(!name4okOnline(v)){ botSay('اكتبي اسم الأب رباعي (٤ أسماء)'); return false; } botSay(esc(v),1); PICK.fatherName=trimS(v); $('botIn').innerHTML=''; botNewName(rel); },botOpt({n4:1},back)); }
+    botSay(esc(fnLabel(rel)));
+    return botInput('الاسم الأول بس','text',function(v){ var f=nTok(v)[0]||''; var nm=autoName(rel,ownerName(),f);
+      if(!nm){ botSay('اكتب الاسم الأول بس'); return false; }
+      botSay(esc(f),1); botSay('هيتسجّل كده: <b>'+esc(nm)+'</b>'); $('botIn').innerHTML=''; botSvc(nm,'',rel); },back); }
+  botSay(rel? 'اكتب اسم'+(rel==='wife'||rel==='mother'||rel==='daughter'||rel==='sister'?'ها':'ه')+' رباعي' : 'اكتب اسمه رباعي');
+  botInput('الاسم رباعي','text',function(n){ if(!name4okOnline(n)){ botSay('الاسم لازم يكون رباعي (٤ أسماء)'); return false; } botSay(esc(n),1); $('botIn').innerHTML=''; botSvc(trimS(n),'',rel); },botOpt({n4:1},back));
 }
 function botName(n,svc){ if(!name4okOnline(n)){ botSay('محتاج اسم <b>'+esc(n)+'</b> رباعي'); return botInput('الاسم رباعي','text',function(v){ if(!name4okOnline(v)){ botSay('الاسم لازم يكون رباعي (٤ أسماء)'); return false; } botSay(esc(v),1); $('botIn').innerHTML=''; botSvc(v,svc); },{n4:1}); } botSvc(n,svc); }
-function botSvc(n,pre){
+function botSvc(n,pre,rel){
   var D=doc(), sv=(D&&D.svc&&D.svc.length)? D.svc.map(function(s){ return s.n||s; }) : [];
-  var add=function(s){ BOT.list.push({name:n, svc:s}); botMore(); };
+  var add=function(s){ BOT.list.push({name:n, svc:s, rel:rel||''}); botMore(); };
   if(pre && sv.indexOf(pre)>=0){ botSay('<b>'+esc(n)+'</b> - '+esc(pre)); return add(pre); }
   if(sv.length<2) return add(sv[0]||'');
   botSay('نوع الخدمة لـ <b>'+esc(n)+'</b>؟'); botBtns(sv.map(function(s){ return {t:esc(s), v:s}; }),add);
@@ -439,7 +463,7 @@ function botReview(){ var D=doc();
   botBtns([{t:'✔ أكّد وابعت',v:1,main:1},{t:'✏ أبدأ من الأول',v:0}],function(v){
     if(!v){ BOT.list=[]; PICK.grpMode=null; botWho(); return; }
     var ow=trimS(ownerName());
-    PICK.botList=BOT.list.map(function(x){ var self=(x.name===ow); return {name:x.name, rel:self?'self':'', relNote:'', owner:self?'':ow, svc:x.svc}; });
+    PICK.botList=BOT.list.map(function(x){ var self=(x.name===ow); return {name:x.name, rel:self?'self':(SIMPLE()?'':(x.rel||'')), relNote:'', owner:self?'':ow, svc:x.svc}; });
     botSay('تمام، ببعت الطلب… ✈'); setTimeout(function(){ botClose(); send(); },600); });
 }
 function dlong(d){ try{ var x=new Date(d+'T12:00:00'); return ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][x.getDay()]+' '+x.getDate()+'/'+(x.getMonth()+1); }catch(e){ return d; } }
@@ -670,7 +694,7 @@ function draw(){
     else h+='<label class="l">اليوم</label><div class="opts">'+D.days.map(function(x){
       return '<div class="opt'+(x.d===PICK.date?' on':'')+'" data-dt="'+x.d+'"><b>'+dl(x.d)+'</b>'+(x.t?'<small>'+tl(x.t)+'</small>':'')+'</div>'; }).join('')+'</div>';
     PICK.people.forEach(function(p){ if(D.svc.length && !D.svc.some(function(s){ return s.n===p.svc; })) p.svc=defSvc(); });
-    h+='<label class="l">رقم التليفون</label><input id="fP" autocomplete="off" name="bk_x" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
+    h+='<label class="l">رقم موبايلك <small style="font-weight:500;color:#8a7a5c">(رقمك إنت، حتى لو الحجز لحد تاني)</small></label><input id="fP" autocomplete="off" name="bk_x" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
        '<div id="fHH">'+phStatusHtml()+'</div>'+
        '<div id="fPerson">'+personsHtml()+'</div>'+
        '<label class="l">ملاحظة (اختياري)</label><input id="fO">'+
@@ -952,7 +976,7 @@ $('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.
 #pwaBar .pgo{border:0;border-radius:12px;padding:10px 14px;background:#F3CD33;color:#2b2b2b;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
 #pwaBar .px{border:0;background:none;font-size:20px;color:#999;cursor:pointer;padding:4px 6px}
 </style>
-<div id="pwaBar"><span style="font-size:26px">📲</span><div style="flex:1"><b>ثبّت التطبيق على موبايلك</b><small id="pwaHint">بيفتح أسرع من أيقونة على الشاشة الرئيسية</small></div><button class="pgo" id="pwaGo" type="button">تثبيت</button><button class="px" id="pwaX" type="button" aria-label="إخفاء">✕</button></div>
+<div id="pwaBar"><span style="font-size:26px">📲</span><div style="flex:1"><b id="pwaT">ثبّت التطبيق على موبايلك</b><small id="pwaHint">بيفتح أسرع من أيقونة على الشاشة الرئيسية</small></div><button class="pgo" id="pwaGo" type="button">تثبيت</button><button class="px" id="pwaX" type="button" aria-label="إخفاء">✕</button></div>
 <script>
 (function(){
   var bar=document.getElementById('pwaBar'); if(!bar) return;
@@ -961,6 +985,8 @@ $('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.
   var desktopApp=/Electron/i.test(ua) || /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
   if(installed||desktopApp) return;                       /* متثبّت أو جهاز العيادة نفسه: مفيش زرار */
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register(document.documentElement.getAttribute('data-sw')||'sw.js').catch(function(){}); }catch(e){} }
+  var mob=/android|iphone|ipad|ipod|mobile/i.test(ua);
+  if(!mob){ document.getElementById('pwaT').textContent='ثبّت التطبيق على جهازك'; document.getElementById('pwaHint').textContent='بيفتح في شباك لوحده من أيقونة على سطح المكتب'; document.getElementById('pwaBar').style.maxWidth='520px'; }
   var evt=null, ios=/iphone|ipad|ipod/i.test(ua) && !/crios|fxios/i.test(ua);
   function show(){ bar.style.display='flex'; }
   document.getElementById('pwaX').onclick=function(){ bar.style.display='none'; };   /* إخفاء للزيارة دي بس — بيرجع المرة الجاية */
@@ -971,7 +997,7 @@ $('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.
     var inApp=/FBAN|FBAV|Instagram|FB_IAB|Messenger|WhatsApp|Line\//i.test(ua);
     if(inApp){ document.getElementById('pwaHint').innerHTML='افتح اللينك في <b>'+(ios?'Safari':'Chrome')+'</b> الأول (من ⋮ اختار «فتح في المتصفح») وبعدين دوس «تثبيت»'; return; }
     if(ios){ document.getElementById('pwaHint').innerHTML='١- دوس <b>⬆️ مشاركة</b> تحت &nbsp; ٢- اختار <b>«إضافة إلى الشاشة الرئيسية» ➕</b>'; return; }
-    document.getElementById('pwaHint').textContent='من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';
+    document.getElementById('pwaHint').textContent= mob? 'من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»' : 'افتح الصفحة من Chrome أو Edge، وبعدين دوس «تثبيت» تاني';
   };
   if(ios) show();                                          /* آيفون: مفيش زرار تلقائي، بنعرض الشرح */
   else setTimeout(function(){ if(!evt) show(); },4000);   /* لو المتصفح ما بعتش طلب التثبيت، بنعرض الشرح اليدوي */
