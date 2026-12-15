@@ -969,7 +969,9 @@ $('rfNow').onclick=function(){ if(LIVEINFO) LIVEINFO.now(); if(LIVETRK) LIVETRK.
   window.addEventListener('appinstalled',function(){ bar.style.display='none'; evt=null; });
   document.getElementById('pwaGo').onclick=function(){
     if(evt){ evt.prompt(); evt.userChoice.then(function(r){ if(r&&r.outcome==='accepted') bar.style.display='none'; evt=null; }); return; }
-    if(ios){ document.getElementById('pwaHint').innerHTML='دوس على زرار المشاركة <b>⬆️</b> تحت، وبعدين <b>«إضافة إلى الشاشة الرئيسية»</b>'; return; }
+    var inApp=/FBAN|FBAV|Instagram|FB_IAB|Messenger|WhatsApp|Line\//i.test(ua);
+    if(inApp){ document.getElementById('pwaHint').innerHTML='افتح اللينك في <b>'+(ios?'Safari':'Chrome')+'</b> الأول (من ⋮ اختار «فتح في المتصفح») وبعدين دوس «تثبيت»'; return; }
+    if(ios){ document.getElementById('pwaHint').innerHTML='١- دوس <b>⬆️ مشاركة</b> تحت &nbsp; ٢- اختار <b>«إضافة إلى الشاشة الرئيسية» ➕</b>'; return; }
     document.getElementById('pwaHint').textContent='من قايمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»';
   };
   if(ios) show();                                          /* آيفون: مفيش زرار تلقائي، بنعرض الشرح */
