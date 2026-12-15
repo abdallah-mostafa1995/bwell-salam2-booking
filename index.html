@@ -171,6 +171,8 @@ input.one{max-width:190px}.addp{margin-top:12px;width:100%}.note.warn{background
 </style>
 <style>.sxfo{background:#fff6d6;border:1px solid #f1d77a;color:#6b5310;border-radius:12px;padding:9px 12px;font-size:13.5px;margin:2px 0 10px;text-align:right;line-height:1.6}
 </style>
+<style>.chips.wz{justify-content:center;gap:8px;margin:10px 0}.chips.wz .chip{font-size:16px;padding:10px 16px}.sxpv{background:#eef8f0;border-radius:10px;padding:0 12px;font-size:14px;line-height:1.9;text-align:right;margin:6px 0}.sxpv:empty{display:none}.sxpv:not(:empty){padding:8px 12px}
+.rvr .rvx{border:0;background:none;font-size:15px;cursor:pointer;padding:0 4px}.rvi{display:flex;gap:6px;flex:1}.rvi input{flex:1;min-width:0}.fixc{display:flex;align-items:center;gap:8px;background:#fffbea;border:1px solid #f0d67a;border-radius:12px;padding:10px 12px;flex-wrap:wrap}.fixc span{color:#8a6d1c;font-size:13px}.fixc .falink{margin-inline-start:auto}</style>
 </head>
 <body>
 <header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
@@ -427,7 +429,7 @@ function botBack(fn){ return {extra:'<button type="button" class="blink" id="bot
 function botOpt(a,b){ for(var k in b) a[k]=b[k]; return a; }
 /* «حد تاني»: لو وضع صلة القرابة شغال بنسأل عليها (اختياري) والاسم بيتكمّل لوحده زي الفورم */
 function botNew(){
-  if(SIMPLE() || !ownerName()) return botNewName('');
+  return botNewName('');   /* المساعد = خط دفاع أخير: مباشر من غير صلة قرابة */
   botSay('صلة قرابته لصاحب الرقم؟ <small style="opacity:.7">(اختياري)</small>');
   var o=relList().map(function(r){ return {t:esc(r[1]), v:r[0]}; }); o.push({t:'تخطّي', v:''}); o.push({t:'↩ رجوع', v:'#'});
   botBtns(o,function(v){ if(v==='#') return botWho(); botNewName(v); });
@@ -484,6 +486,11 @@ function F(m,f){ return PICK.osex==='f'? f : m; }
 /* الخانة اللي بتاخد اسم واحد بس: مفيش مسافة خالص */
 function oneWord(el){ var v=el.value.replace(/\s+/g,''); if(v!==el.value) el.value=v; }
 /* الخانة الرباعية: ٤ أسماء بالظبط — الخامس ممنوع */
+/* حد أقصى N أسماء في الخانة */
+function maxN(el,N){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
+  if(w.length>N) v=w.slice(0,N).join(' '); else if(w.length===N && /\s$/.test(v)) v=w.join(' '); if(v!==el.value) el.value=v; }
+function relW(c){ for(var i=0;i<REL_ONLINE.length;i++) if(REL_ONLINE[i][0]===c) return REL_ONLINE[i][1]; return ''; }
+function firstReg(){ return !!(INFO && INFO.firstreg); }
 function maxFour(el){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
   if(w.length>4) v=w.slice(0,4).join(' ');
   else if(w.length===4 && /\s$/.test(v)) v=w.join(' ');
@@ -516,6 +523,8 @@ function personBlock(i){
   var p=PICK.people[i], reg=hasHH(), h='', ow=ownerName(), meTaken=PICK.people.some(function(x,j){ return j!==i && x.who==='me'; });
   h+='<div class="pblk" id="pb'+i+'">';
   if(PICK.people.length>1) h+='<div class="row pbh"><b>الشخص '+(i+1)+'</b>'+(i?'<button type="button" class="px2" data-rm="'+i+'">✕ شيل</button>':'')+'</div>';
+  if(p.fix){ h+='<label class="l">اللي هيكشف</label>'+(p.fixEd? '<input class="n4" data-fxn="'+i+'" autocomplete="off" value="'+esc(p.fix.name)+'">' :
+      '<div class="fixc"><b>'+esc(p.fix.name)+'</b><span>'+esc(relW(p.fix.rel))+'</span><button type="button" class="falink" data-fxe="'+i+'">✏️ تعديل</button></div>'); return h+svcHtml(i,p)+'</div>'; }
   /* مين اللي هيكشف */
   if(reg){
     h+='<label class="l">مين اللي هيكشف؟</label><div class="who2">'+
@@ -569,6 +578,29 @@ function nickOf(g){ if(NICK[g]) return NICK[g]; var L=String((INFO&&INFO[g==='m'
 function sxNick(g){ return nickOn()? '<small class="nick">'+esc(nickOf(g))+'</small>' : ''; }
 function sxOpen(step){ SX.step=step; sxDraw(); }
 function sxClose(){ var o=$('sxOv'); SX={}; if(!o) return; o.classList.remove('show'); setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },360); }
+/* سطر في كارت المراجعة — كل سطر بيتعدّل لوحده */
+function rvLine(k,lab,val,sub){
+  if(SX.ed===k) return '<div class="rvr rved"><span>'+esc(lab)+'</span><div class="rvi"><input class="n4" id="rveI" value="'+esc(k==='o'?(PICK.ownerName||''):val)+'"><button type="button" class="btn sm" id="rveS">حفظ</button></div></div><div class="sxerr" id="sxE"></div>';
+  return '<div class="rvr"><span>'+esc(lab)+'</span><b>'+esc(val)+(sub?'<small>'+esc(sub)+'</small>':'')+'</b><button type="button" class="rvx" data-rve="'+k+'" title="تعديل">✏️</button></div>'; }
+/* معاينة الأسماء وهو بيكتب */
+function wizPv(){ var T=nTok(SX.k), fm=SX.g==='f', rl=SX.rel, kid=(rl==='son'||rl==='daughter');
+  if(SX.step==='k5'){ if(T.length<5) return ''; var a=T.slice(0,4).join(' '), b=T.slice(1).join(' ');
+    return '✔ '+(kid?(rl==='son'?'الابن':'البنت'):relW(rl))+': <b>'+esc(a)+'</b><br>✔ '+(kid?(fm?'الأب (زوجك)':'الأب (حضرتك)'):'الأب (والدكم)')+': <b>'+esc(b)+'</b>'; }
+  if(SX.step==='fn'){ var f=nTok(SX.fn)[0]||''; return f? 'اسمك هيتسجّل كده: <b>'+esc(f+' '+SX.base)+'</b>' : ''; }
+  return ''; }
+/* آخر خطوة في «لحد تاني»: نحفظ صاحب الرقم والأسماء الزيادة ونجهّز الفورم */
+function wizFinish(){
+  var ph=curPhone(), own=trimS(SX.owner||''), p=PICK.people[0];
+  PICK.osex=SX.g; PICK.ownerConf=1; PICK.ownerName=own; PICK.ownerNoName=own?0:1; PICK.ownerPick=''; PICK.wasNew=1; PICK.ext=(SX.ext||[]).slice();
+  var mem=[]; if(own) mem.push({name:own, own:1, pre:1});
+  PICK.ext.forEach(function(x){ mem.push({name:x.name, rel:relW(x.rel), rc:x.rel, pre:1}); });
+  var ext=PICK.ext.slice(); if(firstReg()){ mem.push({name:SX.pat, rel:relW(SX.rel), rc:SX.rel, pre:1}); ext.push({name:SX.pat, rel:SX.rel}); }
+  PICK.phh=mem;
+  call({a:'obpre',phone:ph,name:own,noname:own?0:1,osex:SX.g,ext:ext},function(){});
+  if(firstReg()){ PICK.people=[newPerson()]; PICK.ext=[]; draw(); return sxOpen('wreg'); }
+  if(p){ p.who='fam'; p.rel=SX.rel; p.fix={name:SX.pat, rel:SX.rel}; }
+  var g=SX.g; $('sxIn').innerHTML='<div class="sxstep sxdone"><div class="okc">✔</div><div class="sh-t">'+(nickOn()?'تمام، شكرًا يا '+esc(nickOf(g==='f'?'f':'m').replace(/^يا\s+/,'')):'تمام، شكرًا')+'</div></div>';
+  setTimeout(function(){ sxClose(); draw(); },900); }
 function sxDraw(){
   var o=$('sxOv'), first=!o;
   if(!o){ o=document.createElement('div'); o.id='sxOv'; o.className='sxov'; o.innerHTML='<div class="sxsh"><div class="grab"></div><div id="sxIn"></div></div>'; document.body.appendChild(o); }
@@ -608,10 +640,40 @@ function sxDraw(){
       '<div class="rvc"><div class="rvr"><span>الدكتور</span><b>'+esc(V.D.name)+(V.D.spec?'<small>'+esc(V.D.spec)+'</small>':'')+'</b></div>'+
       '<div class="rvr"><span>اليوم</span><b>'+esc(dl(PICK.date))+'</b></div>'+
       '<div class="rvr"><span>رقم التليفون</span><b dir="ltr">'+esc(V.ph)+'</b></div>'+
-      V.list.map(function(x,i){ return '<div class="rvr"><span>'+(V.list.length>1?'الشخص '+(i+1):'الاسم')+'</span><b>'+esc(x.name)+(x.svc?'<small>'+esc(x.svc)+'</small>':'')+'</b></div>'; }).join('')+
+      ((PICK.wasNew && (PICK.ownerName||PICK.ownerNoName))? rvLine('o','صاحب الرقم (حضرتك)', PICK.ownerName||'بدون اسم - دوس ✏️ لو حابب تكتبه') : '')+
+      (PICK.ext||[]).map(function(x,j){ return rvLine('x'+j, relW(x.rel)||'من الأسرة', x.name); }).join('')+
+      V.list.map(function(x,i){ var p=PICK.people[i]||{}; return rvLine(p.fix?'p'+i:'g'+i, (V.list.length>1?'الشخص '+(i+1):'اللي هيكشف')+(x.rel&&x.rel!=='self'&&relW(x.rel)?' - '+relW(x.rel):''), x.name, x.svc); }).join('')+
       (V.list.length>1?'<div class="rvr"><span>الدخول</span><b>'+(V.tog?'مع بعض في نفس الدور':'كل واحد بدوره')+'</b></div>':'')+
       (V.note?'<div class="rvr"><span>ملاحظة</span><b>'+esc(V.note)+'</b></div>':'')+'</div>'+
       '<button type="button" class="btn" id="rvOk">✔ تأكيد وإرسال الحجز</button><button type="button" class="sxlink" id="rvEd">✏️ تعديل</button>';
+  } else if(st==='rl'){
+    h='<div class="sh-t">'+(SX.g==='f'?'ممكن تقوليلنا هو مين في أسرتك؟':'ممكن تقولنا هو مين في أسرتك؟')+'</div>'+
+      '<div class="chips wz">'+relList().map(function(r){ return '<button type="button" class="chip" data-sxr="'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>'+
+      '<button type="button" class="sxlink" id="sxWb">↩ رجوع</button>';
+  } else if(st==='k5' || st==='k4'){
+    var fm2=SX.g==='f', rl=SX.rel, kid=(rl==='son'||rl==='daughter');
+    var lab={son:'اسم ابنك',daughter:'اسم بنتك',brother:fm2?'اسم أخوكي':'اسم أخوك',sister:fm2?'اسم أختك':'اسم أختك',father:fm2?'اسم والدك':'اسم والدك',mother:'اسم والدتك',wife:'اسم زوجتك',husband:'اسم زوجك'}[rl]||'الاسم';
+    h='<div class="sh-t">'+lab+(st==='k5'?' خماسي':' رباعي')+'</div>'+
+      (st==='k5'? '<div class="sh-s">'+(kid? 'يعني اسمه + اسم والده الرباعي - مثال: يوسف أحمد محمد علي حسن' : 'يعني اسمه + اسم والدكم الرباعي - مثال: محمود أحمد محمد علي حسن')+'</div>' : '<div class="sh-s">زي ما هو في البطاقة</div>')+
+      '<input class="big n4" id="sxK" autocomplete="off" placeholder="'+(st==='k5'?'٥ أسماء':'٤ أسماء')+'" value="'+esc(SX.k||'')+'"><div class="sxpv" id="sxPv">'+wizPv()+'</div><div class="sxerr" id="sxE"></div>'+
+      '<button type="button" class="btn" id="sxWk">التالي</button><button type="button" class="sxlink" id="sxWb">↩ رجوع</button>';
+  } else if(st==='fn'){
+    h='<div class="sh-t">'+(SX.g==='f'?'اكتبي اسمك الأول بس':'اكتب اسمك الأول بس')+'</div><div class="sh-s">والباقي بيتكمّل لوحده</div>'+
+      '<input class="big one" id="sxF" autocomplete="off" placeholder="اسم واحد" value="'+esc(SX.fn||'')+'"><div class="sxpv" id="sxPv">'+wizPv()+'</div><div class="sxerr" id="sxE"></div>'+
+      '<button type="button" class="btn" id="sxWk">التالي</button><button type="button" class="sxlink" id="sxWb">↩ رجوع</button>';
+  } else if(st==='pm'){
+    var fm3=SX.g==='f';
+    h='<div class="sh-t">'+(fm3?'بنستأذنك تكتبي اسمك الرباعي':'بنستأذنك تكتب اسمك الرباعي')+'</div><div class="sh-s">مرة واحدة بس عشان السجل الطبي - ومش هنطلبه تاني</div>'+
+      '<input class="big n4" id="sxPm" autocomplete="off" placeholder="اسمك رباعي" value="'+esc(SX.owner||'')+'"><div class="sxerr" id="sxE"></div>'+
+      '<button type="button" class="btn" id="sxWk">التالي</button><button type="button" class="sxlink" id="sxWno">مش دلوقتي</button><button type="button" class="sxlink" id="sxWb">↩ رجوع</button>';
+  } else if(st==='wreg'){
+    h='<div class="cfm"><div class="okc">✔</div><div class="nm" style="margin-top:6px">اتسجّلت بياناتك</div><div class="hint">دي الأسماء اللي على رقمك - من هنا ورايح هتكتب رقمك بس وتختار</div></div>'+
+      '<div class="rvc">'+(PICK.phh||[]).map(function(m){ return '<div class="rvr"><span>'+esc(m.own?'صاحب الرقم':(m.rel||''))+'</span><b>'+esc(m.name)+'</b></div>'; }).join('')+'</div>'+
+      '<button type="button" class="btn" id="wzGo">كمّل الحجز ←</button>';
+  } else if(st==='saved'){
+    h='<div class="cfm"><div class="okc">✔</div><div class="nm" style="margin-top:6px">بياناتك اتحفظت على رقمك</div><div class="who" dir="ltr" style="margin:4px 0">'+esc(curPhone())+'</div>'+
+      '<div class="hint">المرة الجاية هتكتب رقمك بس، وهتلاقي الأسماء دي كلها - تختار وتحجز على طول</div></div>'+
+      '<button type="button" class="btn" id="svOk">تمام، ابعت الحجز ✈</button>';
   } else if(st==='fa'){
     h='<div class="sh-t">هنستأذنك</div><div class="sh-s">محتاجين اسم والد الطفل الرباعي - بيتكتب مرة واحدة بس</div>'+
       '<input class="big n4" id="sxFa" autocomplete="off" placeholder="اسم الأب رباعي" value="'+esc(SX.fa||'')+'"><div class="sxerr" id="sxE"></div>'+
@@ -624,7 +686,37 @@ function sxDraw(){
   B('rvEd',function(){ PICK.grpMode=null; sxClose(); });
   [].forEach.call(inn.querySelectorAll('[data-sxg]'),function(b){ b.onclick=function(){ SX.g=b.getAttribute('data-sxg');
     var r=ownerRec(); if(r){ SX.name=r; SX.pick=r; sxOpen('c'); } else sxOpen('who'); }; });
-  [].forEach.call(inn.querySelectorAll('[data-sxw]'),function(b){ b.onclick=function(){ var w=b.getAttribute('data-sxw'), p=PICK.people[0]; SX.forOther=(w==='fam'); if(p){ p.who=w; if(w==='me') p.rel='self'; } sxOpen('n'); }; });
+  [].forEach.call(inn.querySelectorAll('[data-sxw]'),function(b){ b.onclick=function(){ var w=b.getAttribute('data-sxw'), p=PICK.people[0]; SX.forOther=(w==='fam'); if(p){ p.who=w; if(w==='me') p.rel='self'; }
+    if(w==='fam'){ PICK.osex=SX.g; sxOpen('rl'); } else sxOpen('n'); }; });
+  /* ===== رقم جديد + «لحد تاني»: صلة القرابة الأول، والاسم بيتاخد بأقل كتابة ===== */
+  [].forEach.call(inn.querySelectorAll('[data-sxr]'),function(b){ b.onclick=function(){ SX.rel=b.getAttribute('data-sxr'); SX.k=''; SX.ext=[]; SX.owner=''; SX.fn='';
+    sxOpen((SX.rel==='son'||SX.rel==='daughter'||SX.rel==='brother'||SX.rel==='sister')? 'k5' : 'k4'); }; });
+  var kk=$('sxK'); if(kk){ kk.oninput=function(){ maxN(kk, SX.step==='k5'?5:4); SX.k=kk.value; $('sxE').textContent=''; var pv=$('sxPv'); if(pv) pv.innerHTML=wizPv(); }; setTimeout(function(){ try{ kk.focus({preventScroll:true}); }catch(e){} },380); }
+  var ff=$('sxF'); if(ff){ ff.oninput=function(){ var v=ff.value.replace(/\s+/g,''); if(v!==ff.value) ff.value=v; SX.fn=v; $('sxE').textContent=''; $('sxPv').innerHTML=wizPv(); }; setTimeout(function(){ try{ ff.focus({preventScroll:true}); }catch(e){} },380); }
+  var pm=$('sxPm'); if(pm){ pm.oninput=function(){ maxFour(pm); SX.owner=pm.value; $('sxE').textContent=''; }; setTimeout(function(){ try{ pm.focus({preventScroll:true}); }catch(e){} },380); }
+  B('sxWk',function(){
+    var T=nTok(SX.k);
+    if(SX.step==='k5'){ if(T.length!==5){ $('sxE').textContent='اكتب الاسم خماسي (٥ أسماء)'; return; }
+      SX.pat=T.slice(0,4).join(' '); var fa=T.slice(1).join(' ');
+      if(SX.rel==='son'||SX.rel==='daughter'){ if(SX.g==='m'){ SX.owner=fa; return wizFinish(); } SX.ext=[{name:fa, rel:'husband'}]; return sxOpen('pm'); }
+      SX.ext=[{name:fa, rel:'father'}]; SX.base=T.slice(1,4).join(' '); return sxOpen('fn'); }
+    if(SX.step==='k4'){ if(T.length!==4){ $('sxE').textContent='اكتب الاسم رباعي (٤ أسماء)'; return; }
+      SX.pat=T.join(' '); if(SX.rel==='father'){ SX.base=T.slice(0,3).join(' '); return sxOpen('fn'); } return sxOpen('pm'); }
+    if(SX.step==='fn'){ var f=nTok(SX.fn)[0]||''; if(!f){ $('sxE').textContent='اكتب اسمك الأول'; return; } SX.owner=f+' '+SX.base; return wizFinish(); }
+    if(SX.step==='pm'){ var o=trimS(SX.owner); if(!name4okOnline(o)){ $('sxE').textContent='الاسم لازم يكون رباعي (٤ أسماء)'; return; } SX.owner=o; return wizFinish(); } });
+  B('sxWno',function(){ SX.owner=''; wizFinish(); });
+  B('sxWb',function(){ var st=SX.step; sxOpen(st==='rl'?'who' : (st==='k5'||st==='k4')?'rl' : st==='fn'?(SX.rel==='father'?'k4':'k5') : (SX.rel==='son'||SX.rel==='daughter')?'k5':'k4'); });
+  B('svOk',function(){ PICK.savedOk=1; sxClose(); setTimeout(send,380); });
+  B('wzGo',function(){ sxClose(); draw(); });
+  [].forEach.call(inn.querySelectorAll('[data-rve]'),function(b){ b.onclick=function(){ var k=b.getAttribute('data-rve');
+    if(k.charAt(0)==='g'){ var i=+k.slice(1); PICK.grpMode=null; sxClose(); setTimeout(function(){ goTo('#pb'+i,'عدّل هنا وبعدين دوس «ابعت طلب الحجز» تاني'); },380); return; }
+    SX.ed=k; sxDraw(); }; });
+  B('rveS',function(){ var v=trimS(($('rveI')||{}).value||''), k=SX.ed; if(!name4okOnline(v)){ $('sxE').textContent='الاسم لازم يكون رباعي (٤ أسماء)'; return; }
+    if(k==='o'){ PICK.ownerName=v; PICK.ownerNoName=0; (PICK.phh||[]).forEach(function(m){ if(m.own) m.name=v; }); }
+    else if(k.charAt(0)==='x'){ var x=PICK.ext[+k.slice(1)]; if(x) x.name=v; }
+    else if(k.charAt(0)==='p'){ var p=PICK.people[+k.slice(1)]; if(p&&p.fix) p.fix.name=v; }
+    SX.ed=''; var C=collect(); if(C.list) SX.rev.list=C.list; sxDraw(); });
+  var ri=$('rveI'); if(ri){ ri.oninput=function(){ maxFour(ri); }; setTimeout(function(){ try{ ri.focus({preventScroll:true}); }catch(e){} },60); }
   [].forEach.call(inn.querySelectorAll('[data-sxgr]'),function(b){ b.onclick=function(){ PICK.grpMode=b.getAttribute('data-sxgr'); sxClose(); setTimeout(send,380); }; });
   [].forEach.call(inn.querySelectorAll('[data-sxp]'),function(b){ b.onclick=function(){ SX.pick=b.getAttribute('data-sxp'); SX.name=SX.pick; sxDraw(); }; });
   B('sxPh',function(){ sxClose(); PICK.phhPhone=''; PICK.phh=[]; var fp=$('fP'); if(fp){ fp.value=''; draw(); setTimeout(function(){ var f2=$('fP'); if(f2) f2.focus(); },60); } });
@@ -637,7 +729,7 @@ function sxDraw(){
   B('sxY',function(){
     if(SX.step==='c'){ PICK.osex=SX.g; if(!ownerRec()){ PICK.ownerName=SX.name; PICK.ownerPick=SX.pick||'-'; } PICK.ownerConf=1;
       /* تسجيل مبدئي فوري: الاسم يظهر تحت الرقم دلوقتي، ويتحفظ في الشيت (الملف بيتعمل لما يحجز وتأكده السكرتيرة) */
-      if(!hasHH()){ PICK.phh=[{name:SX.name, own:1, pre:1}]; PICK.ownerPick=''; }
+      if(!hasHH()){ PICK.phh=[{name:SX.name, own:1, pre:1}]; PICK.ownerPick=''; PICK.wasNew=1; }
       call({a:'obpre',phone:curPhone(),name:(ownerRec()||SX.name),osex:SX.g},function(){});
       PICK.people.forEach(function(p){ if((PICK.osex==='m'&&p.rel==='husband')||(PICK.osex==='f'&&p.rel==='wife')) p.rel=''; });
       var g=SX.g; $('sxIn').innerHTML='<div class="sxstep sxdone"><div class="okc">✔</div><div class="sh-t">تمام، شكرًا'+' يا '+esc(nickOf(g==='f'?'f':'m').replace(/^يا\s+/,''))+'</div></div>';
@@ -658,7 +750,7 @@ function personsHtml(){
   return h;
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
-  call({a:'obhh',phone:ph},function(d){ if(curPhone()!==ph) return; PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.ownerPick=''; PICK.ownerConf=0; PICK.fatherName='';
+  call({a:'obhh',phone:ph},function(d){ if(curPhone()!==ph) return; PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.ownerPick=''; PICK.ownerConf=0; PICK.fatherName=''; PICK.ext=[]; PICK.ownerNoName=0; PICK.wasNew=0; PICK.savedOk=0;
     PICK.osex=(d&&(d.osex==='m'||d.osex==='f'))? d.osex : ''; PICK.people=[newPerson()]; draw();
     if(!PICK.osex && !SIMPLE()){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
 function draw(){
@@ -722,6 +814,8 @@ function draw(){
   Q('[data-sv]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-sv')); PICK.people[o.i].svc=o.v; draw(); }; });
   Q('[data-opk]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-opk'); PICK.ownerPick=v; PICK.ownerName=(v==='-'?'':v); draw(); }; });
   Q('[data-mem]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-mem')), p=PICK.people[o.i]; p.mem=o.v; p.rel=''; PICK._go='#pb'+o.i; draw(); }; });
+  Q('[data-fxe]',function(e){ e.onclick=function(){ var p=PICK.people[+e.getAttribute('data-fxe')]; if(p){ p.fixEd=1; draw(); } }; });
+  Q('[data-fxn]',function(e){ e.oninput=function(){ maxFour(e); var p=PICK.people[+e.getAttribute('data-fxn')]; if(p&&p.fix) p.fix.name=e.value; }; });
   Q('[data-rm]',function(e){ e.onclick=function(){ PICK.people.splice(+e.getAttribute('data-rm'),1); draw(); }; });
   Q('input.one',function(el){ el.addEventListener('keydown',function(ev){ if(ev.key===' '||ev.keyCode===32) ev.preventDefault(); }); });
   Q('[data-own]',function(el){ el.oninput=function(){ maxFour(el); PICK.ownerName=el.value; if($('fE')) $('fE').textContent=''; pvDraw(); }; });
@@ -762,6 +856,9 @@ function collect(){
   var D=doc(), ow=trimS(ownerName()), out=[];
   for(var i=0;i<PICK.people.length;i++){
     var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'';
+    if(p.fix){ var fx=trimS(p.fix.name); if(!name4okOnline(fx)) return {sel:b+'[data-fxe],'+b+'[data-fxn]', msg:'الاسم لازم يكون رباعي (٤ أسماء)'+who};
+      if(D.svc.length && !p.svc) return {sel:b+'[data-sv]', msg:'اختار نوع الخدمة'+who};
+      out.push({name:fx, rel:p.fix.rel, relNote:'', owner:ow, svc:p.svc}); continue; }
     if(!p.who) return {sel:b+'[data-who]', msg:'اختار مين اللي هيكشف'+who};
     if(p.who==='me'){
       if(!ow && hasHH()) return {sel:b+'[data-opk]', msg:'اختار اسمك من المسجّلين، أو «اسمي مش موجود»'};
@@ -771,7 +868,7 @@ function collect(){
       var meNm=(PICK.ownerPick && PICK.ownerPick!=='-')? PICK.ownerPick : (ownerRec()||ow);
       out.push({name:meNm, rel:'self', relNote:'', owner:'', svc:p.svc});
     } else if(p.mem && p.mem!=='-'){
-      out.push({name:p.mem, rel:'other', relNote:((memRec(p.mem)||{}).rel||'مسجّل على الرقم'), owner:ow, svc:p.svc});
+      var mr=memRec(p.mem)||{}; out.push({name:p.mem, rel:(mr.rc||'other'), relNote:(mr.rc?'':(mr.rel||'مسجّل على الرقم')), owner:ow, svc:p.svc});
     } else {
       if(hasHH() && (PICK.phh||[]).some(function(m){ return m.name!==ownerName(); }) && !p.mem) return {sel:b+'[data-mem]', msg:'اختار مين من المسجّلين، أو «حد جديد»'+who};
       if(!name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك إنت (صاحب الرقم) رباعي الأول'};
@@ -801,10 +898,11 @@ function send(){
   var gTog=PICK.grpMode==='t';
   /* كارت تأكيد ببيانات الحجز قبل الإرسال (المساعد ليه مراجعته الخاصة) */
   if(!PICK.revOk && !PICK.botList){ SX={rev:{D:D, ph:ph, list:C.list, tog:gTog, note:$('fO').value}}; sxOpen('rev'); return; }
-  PICK.revOk=0;
+  if(PICK.wasNew && !firstReg() && !PICK.savedOk && !PICK.botList){ SX={}; sxOpen('saved'); return; }
+  PICK.revOk=0; PICK.savedOk=0;
   b.disabled=true; b.textContent='⏳ بنبعت طلبك…'; e.textContent='';
   var rid=PICK.rid || (PICK.rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,''));
-  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; return y; }),osex:PICK.osex||''};
+  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x,ix){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; if(!ix && PICK.ext && PICK.ext.length) y.ext=PICK.ext; return y; }),osex:PICK.osex||''};
   var tries=0;
   (function go(){
     call(payload,function(d){
@@ -816,7 +914,7 @@ function send(){
         if(d.e==='closed'){ e.textContent=whyText(d); return; }
         e.textContent=(ERR[d.e]||ERR.net)+who; return;
       }
-      PICK.rid=''; PICK.grpMode=null; PICK.botList=null; $('tP').value=ph;
+      PICK.rid=''; PICK.grpMode=null; PICK.botList=null; PICK.wasNew=0; PICK.ext=[]; $('tP').value=ph;
       var fail=(!d.ok && C.list[d.at])? {name:C.list[d.at].name, why:ERR[d.e]||ERR.net} : null;
       if(d.desk){ showSent(D, okL, PICK.date, fail); return; }
       $('main').innerHTML='<div class="done"><div class="ic">⏳</div><b>بنبعت طلبك للعيادة…</b><p class="meta">ثانية واحدة — بنتأكد إن العيادة استقبلته.</p></div>';

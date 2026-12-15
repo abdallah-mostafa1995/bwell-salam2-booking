@@ -98,6 +98,7 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .btn.btn.out:active:not(:disabled),.btn.btn.grey:active:not(:disabled),.btn.btn.ghost:active:not(:disabled),.btn.btn.ghost2:active:not(:disabled){background:linear-gradient(180deg,#EFEAE0,#FBF9F4);border-color:#CFC6B4;box-shadow:inset 5px 5px 10px #CFC6B4,inset -5px -5px 10px #FFFFFF}
 .btn.btn:disabled{opacity:.55;transform:none}
 .altlink{background:none;border:0;color:#8a6d1c;font-size:13px;text-decoration:underline;padding:8px 0 0;font-family:inherit;cursor:pointer}
+.rqp{border-top:1px dashed #e6dcc4;padding-top:8px;margin-top:8px}.rqp:first-of-type{border-top:0}.rqed{display:grid;gap:6px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -187,7 +188,7 @@ function show(){
 [].forEach.call(document.querySelectorAll('nav button'),function(b){ b.onclick=function(){ V=b.getAttribute('data-v'); if(V==='new') $('v-new').innerHTML=''; show(); window.scrollTo(0,0); }; });
 function docOf(id){ for(var i=0;i<ST.docs.length;i++) if(String(ST.docs[i].id)===String(id)) return ST.docs[i]; return null; }
 function relTxt(r){ if(!r) return ''; if(r.indexOf('other:')===0) return r.slice(6)||'قريب'; for(var i=0;i<REL.length;i++) if(REL[i][0]===r) return REL[i][1]; return r; }
-var PEND={};
+var PEND={}, EDQ={};
 function todayOnly(){ return !!(ST && ST.rules && ST.rules.todayonly); }
 function drawReq(){
   var L=ST.req.filter(function(r){ return !todayOnly() || r.date===ST.today; }), h='';
@@ -196,16 +197,22 @@ function drawReq(){
     h+='<div class="card" style="padding:10px"><button class="btn ok wide" id="okAll">✅ تأكيد الكل ('+free.length+')</button><div class="meta" style="margin-top:6px;text-align:center">'+free.length+' طلب عند '+Object.keys(nd).length+' دكتور</div></div>'; }
   if(ST.note && (ST.note.at||ST.note.text)) h+='<div class="card" style="background:#fffbea"><b>📣 الرسالة للعملاء:</b> '+esc(ST.note.at?('تابع حالة حجزك ومعرفة دورك بعد الساعة '+hm(ST.note.at)+'. '):'')+esc(ST.note.text||'')+'</div>';
   if(!L.length) h+='<div class="card empty">مفيش طلبات جديدة ✓<br><span class="meta">أول ما يجي طلب هيرن هنا'+(('Notification' in window && Notification.permission==='granted')?'':' — فعّلي الإشعارات من 🔔 فوق')+'</span></div>';
-  L.forEach(function(r){ var d=docOf(r.dr);
-    h+='<div class="card req"><div class="row"><b class="grow">'+esc(r.name)+'</b><span class="pill">'+esc(dl(r.date))+'</span></div>'+
-      '<div class="meta" dir="ltr" style="text-align:right">'+esc(r.phone)+'</div>'+
-      '<div>'+esc((d&&d.name)||r.drn||'')+' · '+esc(r.svc||'')+'</div>'+
-      (r.owner?'<div class="meta">صاحب الرقم: '+esc(r.owner)+(r.rel?' — '+esc(relTxt(r.rel)):'')+'</div>':'')+
-      (r.note?'<div class="meta">'+esc(r.note)+'</div>':'')+
-      '<div class="meta">وصل '+esc(String(r.at||'').slice(11,16)?hm(String(r.at).slice(11,16)):'')+'</div>'+
-      (PEND[r.id]==='ld'? '<div class="pst"><span class="spin2 dk"></span> جاري الحفظ…</div>'
-       : PEND[r.id]==='ok'? '<div class="pst ok">✓ اتحفظ</div>'
-       : '<div class="row" style="margin-top:8px"><button class="btn ok grow" data-ok="'+esc(r.id)+'">✅ تأكيد</button><button class="btn bad" data-no="'+esc(r.id)+'">✕ رفض</button></div>'+(PEND[r.id]==='bad'?'<div class="pst bad">✗ ما اتحفظش - جرّبي تاني</div>':''))+'</div>'; });
+  /* أفراد العيلة (نفس الرقم) في كارت واحد: تأكيد واحد واحد أو الكل، وتعديل الاسم والخدمة */
+  var G=[], GI={}; L.forEach(function(r){ var k=String(r.phone||''); if(GI[k]==null){ GI[k]=G.length; G.push([]); } G[GI[k]].push(r); });
+  G.forEach(function(g){ var r0=g[0], gf=g.filter(function(r){ return !PEND[r.id]; });
+    h+='<div class="card req"><div class="row"><b class="grow" dir="ltr" style="text-align:right">📞 '+esc(r0.phone)+'</b>'+(g.length>1?'<span class="pill">'+g.length+' أفراد</span>':'')+'</div>'+
+      (r0.owner?'<div class="meta">صاحب الرقم: '+esc(r0.owner)+'</div>':'')+
+      (g.length>1 && gf.length>1? '<button class="btn ok wide" style="margin:8px 0" data-okg="'+esc(gf.map(function(r){ return r.id; }).join(','))+'">✅ تأكيد الكل ('+gf.length+')</button>' : '')+
+      g.map(function(r){ var d=docOf(r.dr), ed=EDQ[r.id];
+        return '<div class="rqp"><div class="row"><b class="grow">'+esc(r.name)+'</b>'+(r.rel&&r.rel!=='self'?'<span class="meta">'+esc(relTxt(r.rel))+'</span>':'')+'<span class="pill">'+esc(dl(r.date))+'</span></div>'+
+          '<div>'+esc((d&&d.name)||r.drn||'')+' · '+esc(r.svc||'')+'</div>'+
+          (r.note?'<div class="meta">'+esc(r.note)+'</div>':'')+
+          '<div class="meta">وصل '+esc(String(r.at||'').slice(11,16)?hm(String(r.at).slice(11,16)):'')+'</div>'+
+          (ed? '<div class="rqed"><input class="n4" data-edn="'+esc(r.id)+'" value="'+esc(ed.name)+'"><select data-eds="'+esc(r.id)+'">'+((d&&d.svc&&d.svc.length)?d.svc.map(function(x){ return x.n; }):['كشف']).map(function(n){ return '<option'+(n===ed.svc?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select>'+
+              '<div class="row" style="gap:6px"><button class="btn ok grow" data-edok="'+esc(r.id)+'">حفظ التعديل</button><button class="btn" data-edx="'+esc(r.id)+'">إلغاء</button></div></div>'
+          : PEND[r.id]==='ld'? '<div class="pst"><span class="spin2 dk"></span> جاري الحفظ…</div>'
+          : PEND[r.id]==='ok'? '<div class="pst ok">✓ اتحفظ</div>'
+          : '<div class="row" style="margin-top:8px"><button class="btn ok grow" data-ok="'+esc(r.id)+'">✅ تأكيد</button><button class="btn" data-ed="'+esc(r.id)+'">✏️ تعديل</button><button class="btn bad" data-no="'+esc(r.id)+'">✕ رفض</button></div>'+(PEND[r.id]==='bad'?'<div class="pst bad">✗ ما اتحفظش - جرّبي تاني</div>':''))+'</div>'; }).join('')+'</div>'; });
   $('v-req').innerHTML=h;
   var mark=function(ids,v){ ids.forEach(function(id){ if(v==null) delete PEND[id]; else PEND[id]=v; }); if(V==='req') drawReq(); };
   [].forEach.call(document.querySelectorAll('[data-ok]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-ok'); mark([id],'ld');
@@ -214,6 +221,15 @@ function drawReq(){
     if(!confirm('هتأكدي '+ids.length+' طلب مرة واحدة؟')) return; mark(ids,'ld');
     act({a:'deskobmany',ids:ids},function(d){ var bad=(d&&d.bad)||[]; ids.forEach(function(id){ PEND[id]= bad.indexOf(id)>=0?'bad':'ok'; }); drawReq(); toast('اتأكد '+((d&&d.n)||0)+' طلب ✓'); setTimeout(function(){ ids.forEach(function(id){ if(PEND[id]==='ok') delete PEND[id]; }); if(V==='req') drawReq(); },4000); },
       function(){ mark(ids,'bad'); }); };
+  [].forEach.call(document.querySelectorAll('[data-okg]'),function(b){ b.onclick=function(){ var ids=b.getAttribute('data-okg').split(','); mark(ids,'ld');
+    act({a:'deskobmany',ids:ids},function(d){ var bad=(d&&d.bad)||[]; ids.forEach(function(id){ PEND[id]= bad.indexOf(id)>=0?'bad':'ok'; }); drawReq(); toast('اتأكد '+((d&&d.n)||0)+' ✓'); setTimeout(function(){ ids.forEach(function(id){ if(PEND[id]==='ok') delete PEND[id]; }); if(V==='req') drawReq(); },4000); },function(){ mark(ids,'bad'); }); }; });
+  [].forEach.call(document.querySelectorAll('[data-ed]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-ed'), r=ST.req.filter(function(x){ return String(x.id)===id; })[0]; if(!r) return; EDQ[id]={name:r.name, svc:r.svc}; drawReq(); }; });
+  [].forEach.call(document.querySelectorAll('[data-edx]'),function(b){ b.onclick=function(){ delete EDQ[b.getAttribute('data-edx')]; drawReq(); }; });
+  [].forEach.call(document.querySelectorAll('[data-edn]'),function(e){ e.oninput=function(){ maxFour(e); EDQ[e.getAttribute('data-edn')].name=e.value; }; });
+  [].forEach.call(document.querySelectorAll('[data-eds]'),function(e){ e.onchange=function(){ EDQ[e.getAttribute('data-eds')].svc=e.value; }; });
+  [].forEach.call(document.querySelectorAll('[data-edok]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-edok'), q=EDQ[id], nm=String(q.name||'').replace(/\s+/g,' ').trim();
+    if(nm.split(' ').length!==4){ toast('الاسم لازم يكون رباعي',1); return; } b.disabled=true;
+    act({a:'deskobedit',id:id,name:nm,svc:q.svc},function(d){ if(d&&d.ok===0){ toast('ما اتعدّلش',1); b.disabled=false; return; } ST.req.forEach(function(x){ if(String(x.id)===id){ x.name=nm; x.svc=q.svc; } }); delete EDQ[id]; drawReq(); toast('اتعدّل ✓'); },function(){ b.disabled=false; }); }; });
   [].forEach.call(document.querySelectorAll('[data-no]'),function(b){ b.onclick=function(){ var m=prompt('سبب الرفض (هيظهر للعميل):','معلش، المواعيد اتملت — كلّمنا على رقم العيادة'); if(m===null) return; b.disabled=true; act({a:'deskob',id:b.getAttribute('data-no'),act:'no',msg:m},function(){ toast('اترفض'); }); }; });
 }
 /* ===== حجز جديد (السكرتيرة بتحجز لحد كلّمها — شخص أو أكتر على نفس الرقم) ===== */
