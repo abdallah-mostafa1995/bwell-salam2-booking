@@ -356,7 +356,7 @@ function drTableHtml(ld){
 /* ===================== مساعد الحجز (أسئلة جاهزة / ذكاء اصطناعي) =====================
    المساعد بيملأ نفس بيانات الصفحة خطوة خطوة، والإرسال بيعدّي على نفس طريق الحجز بالظبط (نفس الشروط والتأكيد) */
 var BOT={};
-function botOn(){ return INFO && (INFO.bot==='rules'||INFO.bot==='ai') && !SIMPLE(); }
+function botOn(){ return INFO && (INFO.bot==='rules'||INFO.bot==='ai'); }
 function botOpen(){
   BOT={list:[],pre:[],busy:0};
   var o=document.createElement('div'); o.id='botOv'; o.className='botov';
@@ -463,7 +463,7 @@ function phStatusHtml(){
   if(!hasHH()) return '<div class="note" style="margin:6px 0">رقم جديد — أول مرة تحجز بالرقم ده.</div>';
   /* الرقم متسجّل: الأسماء تحت الرقم على طول، وجنب كل اسم علامة صح */
   return '<div class="hhok"><div class="hht">الرقم ده متسجّل عندنا</div>'+PICK.phh.map(function(m){
-    return '<div class="hhn"><i class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i><span>'+esc(m.name)+'</span>'+(relOf(m)?'<em class="hrel'+(m.own?' own':'')+'">'+esc(relOf(m))+'</em>':'')+'</div>'; }).join('')+'</div>';
+    return '<div class="hhn"><i class="ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i><span>'+esc(m.name)+'</span>'+((!SIMPLE()&&relOf(m))?'<em class="hrel'+(m.own?' own':'')+'">'+esc(relOf(m))+'</em>':'')+'</div>'; }).join('')+'</div>';
 }
 function relList(){ return REL_ONLINE.filter(function(r){ return r[0]!=='other' && !(PICK.osex==='m' && r[0]==='husband') && !(PICK.osex==='f' && r[0]==='wife'); }); }
 function relChips(i,p){ return '<div class="chips">'+relList().map(function(r){ return '<button type="button" class="chip'+(p.rel===r[0]?' on':'')+'" data-rr="'+i+'|'+r[0]+'">'+esc(r[1])+'</button>'; }).join('')+'</div>'; }
@@ -473,7 +473,12 @@ function svcHtml(i,p){ var D=doc(); if(!D||!D.svc.length) return '';
 function personBlockSimple(i){
   var p=PICK.people[i], h='<div class="pblk" id="pb'+i+'">';
   if(PICK.people.length>1) h+='<div class="row pbh"><b>'+(i?'معاك - الشخص '+(i+1):'الشخص 1')+'</b>'+(i?'<button type="button" class="px2" data-rm="'+i+'">✕ شيل</button>':'')+'</div>';
-  h+='<label class="l">'+(i?'اسمه رباعي':'الاسم رباعي')+'</label><input class="n4" data-sn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name||'')+'">';
+  /* الأسماء المتسجّلة على الرقم بتظهر — يختار منها أو يكتب اسم جديد رباعي (من غير صلة قرابة) */
+  var reg=hasHH(), taken=PICK.people.map(function(x,j){ return (j!==i && x.pick && x.pick!=='-')? x.pick : ''; });
+  if(reg){ h+='<label class="l">'+(i?'مين كمان هيكشف؟':'مين اللي هيكشف؟')+'</label><div class="chips">'+PICK.phh.filter(function(m){ return taken.indexOf(m.name)<0; }).map(function(m){
+      return '<button type="button" class="chip'+(p.pick===m.name?' on':'')+'" data-spk="'+i+'|'+esc(m.name)+'">✓ '+esc(m.name)+'</button>'; }).join('')+
+      '<button type="button" class="chip'+(p.pick==='-'?' on':'')+'" data-spk="'+i+'|-">➕ اسم جديد</button></div>'; }
+  if(!reg || p.pick==='-') h+='<label class="l">'+(i?'اسمه رباعي':'الاسم رباعي')+'</label><input class="n4" data-sn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name||'')+'">';
   return h+svcHtml(i,p)+'</div>'; }
 function personBlock(i){
   if(SIMPLE()) return personBlockSimple(i);
@@ -594,7 +599,7 @@ function personsHtml(){
   if(!phKnown()) return '';
   var h=PICK.people.map(function(p,i){ return personBlock(i); }).join('');
   var last=PICK.people[PICK.people.length-1];
-  if(SIMPLE()){ if(PICK.people.length<8) h+='<button type="button" class="btn out addp" id="addP">➕ إضافة حد معايا (هيدخل معايا في نفس الدور)</button>'; return h; }
+  if(SIMPLE()){ if(PICK.people.length<8) h+='<button type="button" class="btn out addp" id="addP">➕ إضافة حد تاني معايا</button>'; return h; }
   if(last.who && PICK.people.length<8) h+='<button type="button" class="btn out addp" id="addP">➕ إضافة شخص تاني</button>';
   return h;
 }
@@ -654,6 +659,7 @@ function draw(){
   var Q=function(sel,fn){ [].forEach.call(document.querySelectorAll(sel),fn); };
   var ix=function(v){ var a=String(v).split('|'); return {i:+a[0], v:a.slice(1).join('|')}; };
   Q('[data-who]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-who')), p=PICK.people[o.i]; p.who=o.v; if(o.v==='me'){ p.rel=''; } PICK._go='#pb'+o.i; draw(); }; });
+  Q('[data-spk]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-spk'), k=v.indexOf('|'), p=PICK.people[+v.slice(0,k)], n=v.slice(k+1); if(!p) return; p.pick=n; p.name=(n==='-')?'':n; draw(); }; });
   Q('[data-sn]',function(e){ e.oninput=function(){ maxFour(e); PICK.people[+e.getAttribute('data-sn')].name=e.value; }; });
   Q('[data-rr]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-rr')), p=PICK.people[o.i]; if(p.rel!==o.v){ p.fn=''; p.name=''; } p.rel=o.v; p.relErr=0;
     if(o.v==='husband' && PICK.fatherName && !p.name) p.name=PICK.fatherName;
@@ -687,10 +693,14 @@ function goTo(sel,msg){ var e=$('fE'); if(e) e.textContent=msg||''; var el=docum
 function trimS(v){ return String(v||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''); }
 /* يجهّز بيانات كل شخص — ولو فيه حاجة ناقصة يرجّع مكانها ورسالتها */
 function collectSimple(){ var out=[];
-  for(var i=0;i<PICK.people.length;i++){ var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'', nm=trimS(p.name);
-    if(!name4okOnline(nm)) return {sel:b+'[data-sn]', msg:'اكتب الاسم رباعي (٤ أسماء)'+who};
+  var reg=hasHH(), ow=trimS(ownerName()), seen={};
+  for(var i=0;i<PICK.people.length;i++){ var p=PICK.people[i], b='#pb'+i+' ', who=PICK.people.length>1?' (الشخص '+(i+1)+')':'', old=(reg && p.pick && p.pick!=='-'), nm=old? p.pick : trimS(p.name);
+    if(reg && !p.pick) return {sel:b+'[data-spk]', msg:'اختار مين اللي هيكشف'+who};
+    if(!old && !name4okOnline(nm)) return {sel:b+'[data-sn]', msg:'اكتب الاسم رباعي (٤ أسماء)'+who};
+    if(seen[nm]) return {sel:b, msg:'الاسم ده متكرر: '+nm}; seen[nm]=1;
     if(!p.svc && doc() && doc().svc.length) return {sel:b+'[data-sv]', msg:'اختار الخدمة'+who};
-    out.push({name:nm, rel:i?'':'self', relNote:'', owner:i?trimS(PICK.people[0].name):'', svc:p.svc}); }
+    if(reg) out.push({name:nm, rel:(old&&nm===ow)?'self':'', relNote:'', owner:(old&&nm===ow)?'':ow, svc:p.svc});
+    else out.push({name:nm, rel:i?'':'self', relNote:'', owner:i?trimS(PICK.people[0].name):'', svc:p.svc}); }
   return {list:out}; }
 function collect(){
   if(PICK.botList && PICK.botList.length) return {list:PICK.botList};
@@ -733,8 +743,8 @@ function send(){
   if(PICK.phhPhone!==ph){ loadHH(); return goTo('#fP','⏳ لسه بندوّر على الرقم — ثانية واحدة وجرّب تاني'); }
   var C=collect(); if(!C.list) return goTo(C.sel,C.msg);
   /* أكتر من شخص عند نفس الدكتور: يدخلوا مع بعض في نفس الدور؟ (في الوضع البسيط معاه = نفس الدور على طول) */
-  if(C.list.length>1 && !SIMPLE() && PICK.grpMode==null){ SX={n:C.list.length}; sxOpen('grp'); return; }
-  var gTog=SIMPLE() || PICK.grpMode==='t';
+  if(C.list.length>1 && PICK.grpMode==null){ SX={n:C.list.length}; sxOpen('grp'); return; }
+  var gTog=PICK.grpMode==='t';
   b.disabled=true; b.textContent='⏳ بنبعت طلبك…'; e.textContent='';
   var rid=PICK.rid || (PICK.rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,''));
   var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; return y; }),osex:PICK.osex||''};

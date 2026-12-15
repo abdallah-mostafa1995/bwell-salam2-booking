@@ -334,7 +334,7 @@ function fcmEnable(){
 }
 function drawSet(){
   var n=ST.note||{};
-  var h=(ST.fcm? '<div class="card"><h2>🔔 الإشعارات والمكتب مقفول</h2><p class="meta">فعّليها مرة واحدة على موبايلك، وأي طلب حجز جديد هيوصلك إشعار حتى لو المكتب مقفول.</p>'+
+  var h=(false? '<div class="card"><h2>🔔 الإشعارات والمكتب مقفول</h2><p class="meta">فعّليها مرة واحدة على موبايلك، وأي طلب حجز جديد هيوصلك إشعار حتى لو المكتب مقفول.</p>'+
     (localStorage.getItem('fcmok')? '<div class="pill p-ok">✓ متفعّلة على الموبايل ده</div> <button class="btn sm out" id="fcmGo">تفعيل تاني</button>' : '<button class="btn ok wide" id="fcmGo">🔔 فعّلي الإشعارات على الموبايل ده</button>')+'</div>' : '')+'<div class="card"><h2>🌐 الحجز الأونلاين</h2><div class="sw"><b>الأونلاين '+(ST.on?'مفتوح':'مقفول')+'</b><label class="tg"><input type="checkbox" id="sOn"'+(ST.on?' checked':'')+'><span></span></label></div>'+
     '<p class="meta">لو قفلتيه، صفحة الحجز تقول للعملاء إن الحجز مقفول، ويفضل مقفول لحد ما تفتحيه (من هنا أو من البرنامج).</p></div>';
   h+='<div class="card"><h2>📣 رسالة للعملاء</h2><p class="meta">بتظهر في صفحة الحجز ومتابعة الحجز طول ما جهاز الاستقبال مقفول، وبتختفي لوحدها أول ما يفتح.</p>'+
