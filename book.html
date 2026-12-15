@@ -164,6 +164,10 @@ input.one{max-width:190px}.addp{margin-top:12px;width:100%}.note.warn{background
 .btn.btn.warn:active:not(:disabled){background:linear-gradient(180deg,#C88A1F,#E6A93A 60%,#FFD98A);box-shadow:inset 5px 5px 10px rgba(110,70,10,.55),inset -5px -5px 10px rgba(255,230,170,.6)}
 .btn.btn.out:active:not(:disabled),.btn.btn.grey:active:not(:disabled),.btn.btn.ghost:active:not(:disabled),.btn.btn.ghost2:active:not(:disabled){background:linear-gradient(180deg,#EFEAE0,#FBF9F4);border-color:#CFC6B4;box-shadow:inset 5px 5px 10px #CFC6B4,inset -5px -5px 10px #FFFFFF}
 .btn.btn:disabled{opacity:.55;transform:none}
+.rvc{background:#fffdf6;border:1px solid #eadfc4;border-radius:14px;padding:4px 14px;margin:4px 0 14px;text-align:right}
+.rvr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px dashed #eadfc4}
+.rvr:last-child{border-bottom:0}.rvr span{color:#8a7a5c;font-size:13px;white-space:nowrap;padding-top:2px}
+.rvr b{font-size:15px;text-align:left;direction:rtl}.rvr b small{display:block;font-weight:500;color:#8a7a5c;font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -561,6 +565,16 @@ function sxDraw(){
     h='<div class="sh-t">إنتو '+SX.n+' عند نفس الدكتور</div><div class="sh-s">تحبوا تدخلوا مع بعض في نفس رقم الدور، ولا كل واحد بدوره؟</div>'+
       '<div class="gend"><button type="button" class="gb" data-sxgr="t"><span class="em">👥</span><b>مع بعض</b><small class="nick">نفس رقم الدور</small></button>'+
       '<button type="button" class="gb" data-sxgr="s"><span class="em">🔢</span><b>كل واحد بدوره</b><small class="nick">كل واحد ليه رقم</small></button></div>';
+  } else if(st==='rev'){
+    var V=SX.rev;
+    h='<div class="sh-t">راجع بيانات الحجز</div><div class="sh-s">لو فيه حاجة غلط دوس «تعديل» وصلّحها</div>'+
+      '<div class="rvc"><div class="rvr"><span>الدكتور</span><b>'+esc(V.D.name)+(V.D.spec?'<small>'+esc(V.D.spec)+'</small>':'')+'</b></div>'+
+      '<div class="rvr"><span>اليوم</span><b>'+esc(dl(PICK.date))+'</b></div>'+
+      '<div class="rvr"><span>رقم التليفون</span><b dir="ltr">'+esc(V.ph)+'</b></div>'+
+      V.list.map(function(x,i){ return '<div class="rvr"><span>'+(V.list.length>1?'الشخص '+(i+1):'الاسم')+'</span><b>'+esc(x.name)+(x.svc?'<small>'+esc(x.svc)+'</small>':'')+'</b></div>'; }).join('')+
+      (V.list.length>1?'<div class="rvr"><span>الدخول</span><b>'+(V.tog?'مع بعض في نفس الدور':'كل واحد بدوره')+'</b></div>':'')+
+      (V.note?'<div class="rvr"><span>ملاحظة</span><b>'+esc(V.note)+'</b></div>':'')+'</div>'+
+      '<button type="button" class="btn" id="rvOk">✔ تأكيد وإرسال الحجز</button><button type="button" class="sxlink" id="rvEd">✏️ تعديل</button>';
   } else if(st==='fa'){
     h='<div class="sh-t">هنستأذنك</div><div class="sh-s">محتاجين اسم والد الطفل الرباعي - بيتكتب مرة واحدة بس</div>'+
       '<input class="big n4" id="sxFa" autocomplete="off" placeholder="اسم الأب رباعي" value="'+esc(SX.fa||'')+'"><div class="sxerr" id="sxE"></div>'+
@@ -569,6 +583,8 @@ function sxDraw(){
   var inn=$('sxIn'); inn.innerHTML='<div class="sxstep">'+h+'</div>';
   if(first) requestAnimationFrame(function(){ requestAnimationFrame(function(){ o.classList.add('show'); }); });
   var B=function(id,fn){ var e=$(id); if(e) e.onclick=fn; };
+  B('rvOk',function(){ PICK.revOk=1; sxClose(); setTimeout(send,380); });
+  B('rvEd',function(){ PICK.grpMode=null; sxClose(); });
   [].forEach.call(inn.querySelectorAll('[data-sxg]'),function(b){ b.onclick=function(){ SX.g=b.getAttribute('data-sxg');
     var r=ownerRec(); if(r){ SX.name=r; SX.pick=r; sxOpen('c'); } else sxOpen('n'); }; });
   [].forEach.call(inn.querySelectorAll('[data-sxgr]'),function(b){ b.onclick=function(){ PICK.grpMode=b.getAttribute('data-sxgr'); sxClose(); setTimeout(send,380); }; });
@@ -745,6 +761,9 @@ function send(){
   /* أكتر من شخص عند نفس الدكتور: يدخلوا مع بعض في نفس الدور؟ (في الوضع البسيط معاه = نفس الدور على طول) */
   if(C.list.length>1 && PICK.grpMode==null){ SX={n:C.list.length}; sxOpen('grp'); return; }
   var gTog=PICK.grpMode==='t';
+  /* كارت تأكيد ببيانات الحجز قبل الإرسال (المساعد ليه مراجعته الخاصة) */
+  if(!PICK.revOk && !PICK.botList){ SX={rev:{D:D, ph:ph, list:C.list, tog:gTog, note:$('fO').value}}; sxOpen('rev'); return; }
+  PICK.revOk=0;
   b.disabled=true; b.textContent='⏳ بنبعت طلبك…'; e.textContent='';
   var rid=PICK.rid || (PICK.rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,''));
   var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; return y; }),osex:PICK.osex||''};
