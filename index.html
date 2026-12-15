@@ -169,6 +169,8 @@ input.one{max-width:190px}.addp{margin-top:12px;width:100%}.note.warn{background
 .rvr:last-child{border-bottom:0}.rvr span{color:#8a7a5c;font-size:13px;white-space:nowrap;padding-top:2px}
 .rvr b{font-size:15px;text-align:left;direction:rtl}.rvr b small{display:block;font-weight:500;color:#8a7a5c;font-size:12px;margin-top:2px}
 </style>
+<style>.sxfo{background:#fff6d6;border:1px solid #f1d77a;color:#6b5310;border-radius:12px;padding:9px 12px;font-size:13.5px;margin:2px 0 10px;text-align:right;line-height:1.6}
+</style>
 </head>
 <body>
 <header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
@@ -536,7 +538,11 @@ function pvDraw(){ PICK.people.forEach(function(p,i){ var el=$('pv'+i); if(!el) 
 var SX={};
 function nickOn(){ return !INFO || INFO.gnick!==0; }
 function sxLbl(g){ return g==='m'?'راجل':'أنثى'; }
-function sxNick(g){ return nickOn()? '<small class="nick">'+(g==='m'?'باشا مصر':'ست الكل')+'</small>' : ''; }
+/* اللقب من اللي كتبه المدير (كل سطر لقب) — بيتختار واحد عشوائي ويفضل ثابت طول الزيارة */
+var NICK={};
+function nickOf(g){ if(NICK[g]) return NICK[g]; var L=String((INFO&&INFO[g==='m'?'gnm':'gnf'])||'').split(/\n+/).map(function(t){ return t.trim(); }).filter(Boolean);
+  if(!L.length) L=[g==='m'?'باشا مصر':'ست الكل']; return (NICK[g]=L[Math.floor(Math.random()*L.length)]); }
+function sxNick(g){ return nickOn()? '<small class="nick">'+esc(nickOf(g))+'</small>' : ''; }
 function sxOpen(step){ SX.step=step; sxDraw(); }
 function sxClose(){ var o=$('sxOv'); SX={}; if(!o) return; o.classList.remove('show'); setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },360); }
 function sxDraw(){
@@ -548,9 +554,15 @@ function sxDraw(){
       '<div class="gend"><button type="button" class="gb" data-sxg="m"><span class="em">👨</span><b>راجل</b>'+sxNick('m')+'</button>'+
       '<button type="button" class="gb" data-sxg="f"><span class="em">👩</span><b>أنثى</b>'+sxNick('f')+'</button></div>'+
       '<button type="button" class="sxlink" id="sxPh">الرقم غلط؟ غيّره</button>';
+  } else if(st==='who'){
+    var fm=SX.g==='f';
+    h='<div class="sh-t">الحجز '+(fm?'ليكي':'ليك')+' ولا لحد تاني؟</div>'+
+      '<div class="gend"><button type="button" class="gb" data-sxw="me"><span class="em">🙋</span><b>ليا أنا</b></button>'+
+      '<button type="button" class="gb" data-sxw="fam"><span class="em">👨‍👩‍👧</span><b>لحد تاني</b><small class="nick">ابن، بنت، زوجة…</small></button></div>';
   } else if(st==='n'){
     var reg=hasHH();
     h='<div class="sh-t">اسم صاحب الرقم رباعي</div><div class="sh-s">'+(SX.g==='f'?'اكتبي اسمك زي ما هو في البطاقة':'اكتب اسمك زي ما هو في البطاقة')+'</div>'+
+      (SX.forOther? '<div class="sxfo">👤 ده اسم'+(SX.g==='f'?'ك إنتي':'ك إنت')+' كصاحب الرقم - اسم اللي هيكشف '+(SX.g==='f'?'هتكتبيه':'هتكتبه')+' بعدها على طول</div>' : '')+
       (reg? '<div class="sxreg"><div class="sh-s" style="margin:0 0 6px">أو '+(SX.g==='f'?'اختاري':'اختار')+' اسمك من المسجّلين على الرقم:</div><div class="chips">'+PICK.phh.map(function(m){ return '<button type="button" class="chip'+(SX.pick===m.name?' on':'')+'" data-sxp="'+esc(m.name)+'">'+esc(m.name)+'</button>'; }).join('')+'</div></div>' : '')+
       '<input class="big n4" id="sxNm" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(SX.name||'')+'"><div class="sxerr" id="sxE"></div>'+
       '<button type="button" class="btn" id="sxNx">التالي</button>';
@@ -587,7 +599,8 @@ function sxDraw(){
   B('rvOk',function(){ PICK.revOk=1; sxClose(); setTimeout(send,380); });
   B('rvEd',function(){ PICK.grpMode=null; sxClose(); });
   [].forEach.call(inn.querySelectorAll('[data-sxg]'),function(b){ b.onclick=function(){ SX.g=b.getAttribute('data-sxg');
-    var r=ownerRec(); if(r){ SX.name=r; SX.pick=r; sxOpen('c'); } else sxOpen('n'); }; });
+    var r=ownerRec(); if(r){ SX.name=r; SX.pick=r; sxOpen('c'); } else sxOpen('who'); }; });
+  [].forEach.call(inn.querySelectorAll('[data-sxw]'),function(b){ b.onclick=function(){ var w=b.getAttribute('data-sxw'), p=PICK.people[0]; SX.forOther=(w==='fam'); if(p){ p.who=w; if(w==='me') p.rel='self'; } sxOpen('n'); }; });
   [].forEach.call(inn.querySelectorAll('[data-sxgr]'),function(b){ b.onclick=function(){ PICK.grpMode=b.getAttribute('data-sxgr'); sxClose(); setTimeout(send,380); }; });
   [].forEach.call(inn.querySelectorAll('[data-sxp]'),function(b){ b.onclick=function(){ SX.pick=b.getAttribute('data-sxp'); SX.name=SX.pick; sxDraw(); }; });
   B('sxPh',function(){ sxClose(); PICK.phhPhone=''; PICK.phh=[]; var fp=$('fP'); if(fp){ fp.value=''; draw(); setTimeout(function(){ var f2=$('fP'); if(f2) f2.focus(); },60); } });
@@ -603,7 +616,7 @@ function sxDraw(){
       if(!hasHH()){ PICK.phh=[{name:SX.name, own:1, pre:1}]; PICK.ownerPick=''; }
       call({a:'obpre',phone:curPhone(),name:(ownerRec()||SX.name),osex:SX.g},function(){});
       PICK.people.forEach(function(p){ if((PICK.osex==='m'&&p.rel==='husband')||(PICK.osex==='f'&&p.rel==='wife')) p.rel=''; });
-      var g=SX.g; $('sxIn').innerHTML='<div class="sxstep sxdone"><div class="okc">✔</div><div class="sh-t">تمام، شكرًا'+(g==='f'?' يا ست الكل':' يا باشا')+'</div></div>';
+      var g=SX.g; $('sxIn').innerHTML='<div class="sxstep sxdone"><div class="okc">✔</div><div class="sh-t">تمام، شكرًا'+' يا '+esc(nickOf(g==='f'?'f':'m').replace(/^يا\s+/,''))+'</div></div>';
       if(!nickOn()) $('sxIn').querySelector('.sh-t').textContent='تمام، شكرًا';
       setTimeout(function(){ sxClose(); draw(); },900); }
     else if(SX.step==='mom'){ if(PICK.fatherName){ sxClose(); draw(); return; }
