@@ -173,6 +173,7 @@ input.one{max-width:190px}.addp{margin-top:12px;width:100%}.note.warn{background
 </style>
 <style>.chips.wz{justify-content:center;gap:8px;margin:10px 0}.chips.wz .chip{font-size:16px;padding:10px 16px}.sxpv{background:#eef8f0;border-radius:10px;padding:0 12px;font-size:14px;line-height:1.9;text-align:right;margin:6px 0}.sxpv:empty{display:none}.sxpv:not(:empty){padding:8px 12px}
 .rvr .rvx{border:0;background:none;font-size:15px;cursor:pointer;padding:0 4px}.rvi{display:flex;gap:6px;flex:1}.rvi input{flex:1;min-width:0}.fixc{display:flex;align-items:center;gap:8px;background:#fffbea;border:1px solid #f0d67a;border-radius:12px;padding:10px 12px;flex-wrap:wrap}.fixc span{color:#8a6d1c;font-size:13px}.fixc .falink{margin-inline-start:auto}</style>
+<style>.bhr{border:0;border-top:1px dashed #e6dcc4;margin:8px 0}.blnk{display:inline-block;margin-top:4px;background:#F3CD33;color:#241f17;border-radius:10px;padding:4px 10px;font-weight:700;text-decoration:none;font-size:13.5px}</style>
 </head>
 <body>
 <header><img src="icon-192.png" alt=""><h1 id="hN">احجز ميعادك</h1><p id="hS"></p></header>
@@ -365,16 +366,125 @@ function drTableHtml(ld){
    المساعد بيملأ نفس بيانات الصفحة خطوة خطوة، والإرسال بيعدّي على نفس طريق الحجز بالظبط (نفس الشروط والتأكيد) */
 var BOT={};
 function botOn(){ return INFO && (INFO.bot==='rules'||INFO.bot==='ai'); }
+/* ===================== مساعد الاستفسارات (من غير حجز) =====================
+   بيفهم السؤال بالكلمات، وبياخد البيانات من الشيت أول بأول (مواعيد الدكاترة لأسبوعين، وصل/اعتذر، المنتظرين، بيانات العيادة).
+   ممنوع: أي أسعار، وأي كلام عن الإلغاء. */
+var ASK={d:null,at:0,wantPh:0};
+function aN(s){ return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[؟?!.,،]/g,' ').replace(/\s+/g,' ').trim().toLowerCase(); }
+function aHas(q,arr){ for(var i=0;i<arr.length;i++) if(q.indexOf(aN(arr[i]))>=0) return true; return false; }
+function aData(cb){ if(ASK.d && Date.now()-ASK.at<30000) return cb(ASK.d); botTyping(1);
+  call({a:'obask'},function(d){ botTyping(0); if(d && d.ok){ ASK.d=d; ASK.at=Date.now(); cb(d); } else botSay('معلش، حصلت مشكلة في الاتصال 🙏 جرّب تاني كمان شوية.'); }); }
+function aTel(d){ var c=(d&&d.ci)||{}; return c.tel||c.wa||''; }
+function aCallLine(d){ var t=aTel(d); return t? ' - أو كلّم العيادة على <b dir="ltr">'+esc(t)+'</b>' : ''; }
+function aRange(t){ var p=String(t||'').split('-'); return p[1]? 'من '+hm(p[0])+' لـ '+hm(p[1]) : 'الساعة '+hm(p[0]); }
+function aDrName(x){ return String(x.name||''); }
+function aDrNoun(x){ return x.sex==='f'? 'الدكتورة' : 'الدكتور'; }
+/* أيام السؤال: النهارده / بكرة / بعد بكرة / يوم معيّن / الأسبوع ده / الأسبوع الجاي */
+function aDays(q,t){ var p2=function(n){ return (n<10?'0':'')+n; }, add=function(n){ var p=t.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]+n); return dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate()); };
+  var dow=function(ds){ var p=ds.split('-'); return new Date(+p[0],+p[1]-1,+p[2]).getDay(); }, out=[], i;
+  if(aHas(q,['بعد بكره','بعد بكرا'])) return {L:[add(2)],lbl:'بعد بكرة'};
+  if(aHas(q,['بكره','بكرا','غدا'])) return {L:[add(1)],lbl:'بكرة'};
+  if(aHas(q,['الاسبوع الجاي','الاسبوع اللي جاي','الجمعه الجايه'])){ var s=0; while(dow(add(s))!==6 || s===0){ s++; if(s>7) break; } for(i=s;i<s+7;i++) out.push(add(i)); return {L:out,lbl:'الأسبوع الجاي'}; }
+  if(aHas(q,['الاسبوع ده','الاسبوع دا','الاسبوع دي','الاسبوع','الايام الجايه','امتي','امتى','ايام'])){ for(i=0;i<7;i++){ out.push(add(i)); if(dow(add(i))===5) break; } if(aHas(q,['امتي','امتى','ايام','الايام الجايه'])){ out=[]; for(i=0;i<14;i++) out.push(add(i)); return {L:out,lbl:'الأيام الجاية'}; } return {L:out,lbl:'الأسبوع ده'}; }
+  var WD=[['الحد','الاحد'],['الاتنين','الاثنين'],['التلات','الثلاثاء','الثلاث'],['الاربع','الاربعاء'],['الخميس'],['الجمعه'],['السبت']];
+  for(var w=0;w<7;w++) if(aHas(q,WD[w])){ for(i=0;i<7;i++) if(dow(add(i))===w) return {L:[add(i)],lbl:'يوم '+DAYS[w]}; }
+  if(aHas(q,['النهارده','النهاردا','انهارده','اليوم','دلوقتي','حاليا','الان'])) return {L:[t],lbl:'النهارده',today:1};
+  return null; }
+/* الدكاترة اللي في السؤال: بالاسم أو بالتخصص */
+function aDocs(q,docs){
+  var common={'محمد':1,'احمد':1,'علي':1,'عبد':1,'السيد':1,'سيد':1,'دكتور':1,'دكتوره':1,'د':1};
+  var best=[],sc=0; docs.forEach(function(x){ var n=aN(x.name).replace(/^د\s*\.?\s*/,'').split(' '), s=0;
+    n.forEach(function(tk,ix){ if(tk.length>=3 && q.indexOf(tk)>=0) s+= (common[tk]?1:3)+(ix===0?1:0); });
+    if(s>sc){ sc=s; best=[x]; } else if(s && s===sc) best.push(x); });
+  if(sc>=3 || (sc>=1 && best.length===1)) return {L:best,by:'name'};   /* اسم شائع (أحمد/محمد) بيكفي لو دكتور واحد بس اسمه كده */
+  var SP=[['اطفال','طفل','عيال','ولادي','بنتي','ابني'],['جلديه','جلد','بشره','تجميل'],['اسنان','سنان','ضرس'],['نسا','توليد','حمل','نساء'],['باطنه','باطني','معده'],['عظام','عضم','مفاصل','ضهر'],['عيون','نظر','رمد'],['انف','اذن','حنجره'],['قلب'],['جراحه'],['نفسي','نفسيه'],['تخاطب','كلام'],['اسره','طب الاسره'],['مخ','اعصاب'],['مسالك','كلي'],['سكر','غدد'],['تغذيه','رجيم'],['علاج طبيعي']];
+  for(var i=0;i<SP.length;i++) if(aHas(q,SP[i])){ var k=SP[i]; var L=docs.filter(function(x){ var s=aN(x.spec+' '+x.grp+' '+x.desc); return k.some(function(w){ return s.indexOf(aN(w))>=0; }); }); if(L.length) return {L:L,by:'spec',w:k[0]}; }
+  return null; }
+function aSchedOn(x,ds){ for(var i=0;i<x.sched.length;i++) if(x.sched[i].d===ds) return x.sched[i].t; return ''; }
+function aToday(x,d){ var tt=aSchedOn(x,d.t), N=aDrNoun(x);
+  if(x.sorry) return N+' اعتذر'+(x.sex==='f'?'ت':'')+' النهارده 🙏'+aNext(x,d,1);
+  if(x.arr && x.left) return N+' كان موجود النهارده ومشي الساعة '+hm(x.left)+aNext(x,d,1);
+  if(x.arr) return '✅ '+N+' موجود'+(x.sex==='f'?'ة':'')+' دلوقتي - وصل'+(x.sex==='f'?'ت':'')+' الساعة '+hm(x.arr)+aWait(x);
+  if(tt) return 'ميعاده النهارده '+aRange(tt)+' - لسه ما وصلش'+(x.sex==='f'?'تش':'')+aWait(x);
+  return N+' مش موجود النهارده'+aNext(x,d,1); }
+function aWait(x){ var n=(+x.here||0)+(+x.wait||0); if(!n && !x.inn) return ''; return '<br>👥 عنده دلوقتي '+(x.inn?'واحد جوه و':'')+n+' مستني ('+(+x.here||0)+' حاضر و'+(+x.wait||0)+' حاجز لسه ما وصلش)'; }
+function aNext(x,d,skipToday){ for(var i=0;i<x.sched.length;i++){ if(skipToday && x.sched[i].d===d.t) continue; return '<br>📅 أقرب يوم ليه: '+dl(x.sched[i].d)+' '+aRange(x.sched[i].t); } return ''; }
+function aBookBtn(x){ var ok=(INFO.docs||[]).some(function(y){ return String(y.id)===String(x.id) && (y.todayT || (y.days&&y.days.length)); }); return ok? {t:'📝 احجز عند '+esc(x.name),v:'b:'+x.id} : null; }
+function aMenu(){ botBtns([{t:'👨‍⚕️ مين موجود النهارده؟',v:'q:مين موجود النهارده'},{t:'🎫 حجزي ودوري',v:'q:حجزي'},{t:'📍 العنوان واللوكيشن',v:'q:العنوان'},{t:'☎️ رقم العيادة',v:'q:رقم العياده'},{t:'❓ إزاي أحجز؟',v:'q:ازاي احجز'}].concat([{t:'✍️ اكتب سؤالك',v:'w'}]),aPick); }
+function aAsk(){ botInput('اكتب سؤالك… مثلًا: دكتور أحمد موجود بكرة؟','text',function(v){ botSay(esc(v),1); $('botIn').innerHTML=''; aAnswer(v); }); }
+function aPick(v){ if(v==='w') return aAsk(); if(v.indexOf('q:')===0) return aAnswer(v.slice(2)); if(v.indexOf('b:')===0){ PICK.dr=v.slice(2); botClose(); draw(); setTimeout(function(){ var e=document.querySelector('#fP'); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); try{ e.focus({preventScroll:true}); }catch(x){} } },350); return; } aMenu(); }
+function aAfter(extra){ var o=(extra||[]).filter(Boolean); o.push({t:'✍️ سؤال تاني',v:'w'}); o.push({t:'☰ القايمة',v:'m'}); botBtns(o,function(v){ if(v==='m') return aMenu(); aPick(v); }); }
+function aAnswer(raw){ var q=aN(raw); aData(function(d){ try{ aReply(q,raw,d); }catch(e){ botSay('معلش مش فاهم سؤالك 🙏'+aCallLine(d)); aAfter(); } }); }
+function aReply(q,raw,d){
+  var c=d.ci||{}, docs=d.docs||[], days=aDays(q,d.t), DR=aDocs(q,docs);
+  /* حجزي / دوري — لازم الرقم */
+  if(ASK.wantPh || aHas(q,['حجزي','دوري','رقمي','دوري امتي','اتاكد','اتأكد','قبلي','فاضل كام','فاضلي','اجي امتي','اجي امتى','ادخل امتي','ادخل امتى','الطلب بتاعي','طلبي'])){
+    ASK.wantPh=0; var ph=String(raw).replace(/[٠-٩]/g,function(x){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(x); }).replace(/\D/g,'');
+    if(!/^01\d{9}$/.test(ph)) ph=curPhone();
+    if(!/^01\d{9}$/.test(ph)){ ASK.wantPh=1; botSay('اكتبلي رقم الموبايل اللي حجزت بيه (١١ رقم) 📱'); return botInput('01xxxxxxxxx','tel',function(v){ botSay(esc(v),1); $('botIn').innerHTML=''; aAnswer(v); }); }
+    botTyping(1); return call({a:'obtrack',phone:ph},function(r){ botTyping(0);
+      var L=(r&&r.list)||[]; if(!L.length){ botSay('مفيش حجوزات على الرقم <b dir="ltr">'+esc(ph)+'</b> 🙏'); return aAfter([{t:'📝 احجز دلوقتي',v:'q:ازاي احجز'}]); }
+      botSay(L.map(function(x){ var s='<b>'+esc(x.name)+'</b> - '+esc(x.drn||'')+' - '+esc(dl(x.date));
+        if(x.st==='اتأكد'){ s+='<br>✅ اتأكد'+(x.num?' - رقمك <b>'+esc(x.num)+'</b>':'');
+          var lv=x.live; if(lv){ if(lv.sorry) s+='<br>🙏 الدكتور اعتذر النهارده'; else { s+='<br>👥 قبلك '+(+lv.ahead||0)+(lv.arr?' - الدكتور وصل ✅':' - الدكتور لسه ما وصلش'); } } }
+        else if(x.st==='اترفض') s+='<br>✕ ما اتأكدش'+(x.msg?' - '+esc(x.msg):'');
+        else s+='<br>⏳ لسه بيتراجع من العيادة - هيتأكد قريب';
+        return s; }).join('<hr class="bhr">'));
+      aAfter(); }); }
+  /* أسعار: في العيادة بس */
+  if(aHas(q,['سعر','اسعار','بكام','تمن','ثمن','فلوس','تكلفه','كام الكشف','الكشف بكام','قيمه الكشف','سعره'])){ botSay('الأسعار بتتعرف في العيادة 🙏'+aCallLine(d)); return aAfter(); }
+  /* إلغاء / تأجيل / تغيير: ما بنتكلمش فيه — العيادة */
+  if(aHas(q,['الغي','الغاء','لغي','اغير','تغيير','اجل','تاجيل','عدل حجز','تعديل'])){ botSay('لأي استفسار عن حجزك تقدر تكلّم العيادة'+(aTel(d)?' على <b dir="ltr">'+esc(aTel(d))+'</b>':'')+' وهيساعدوك 🙏'); return aAfter(); }
+  /* العنوان */
+  if(aHas(q,['عنوان','لوكيشن','location','مكان','فين','خريطه','اوصل','العياده فين','المركز فين','موقع'])){
+    if(!c.addr && !c.map){ botSay('العنوان مش متسجّل عندي 🙏'+aCallLine(d)); return aAfter(); }
+    botSay('📍 '+(c.addr?esc(c.addr):'')+(c.map?'<br><a class="blnk" href="'+esc(c.map)+'" target="_blank" rel="noopener">🗺️ افتح اللوكيشن على الخريطة</a>':'')); return aAfter(); }
+  /* التليفون / الواتساب */
+  if(aHas(q,['رقم العياده','رقم المركز','تليفون','تلفون','موبايل العياده','واتس','واتساب','اتصل','اكلم','نكلم','اكلمكم','رقمكم','ارقام'])){
+    if(!c.tel && !c.wa){ botSay('الرقم مش متسجّل عندي 🙏'); return aAfter(); }
+    botSay((c.tel?'☎️ <b dir="ltr">'+esc(c.tel)+'</b> <a class="blnk" href="tel:'+esc(c.tel)+'">اتصل</a>':'')+(c.wa?(c.tel?'<br>':'')+'💬 واتساب: <b dir="ltr">'+esc(c.wa)+'</b> <a class="blnk" href="https://wa.me/2'+esc(String(c.wa).replace(/\D/g,''))+'" target="_blank" rel="noopener">افتح واتساب</a>':'')); return aAfter(); }
+  /* التأمين / الدفع */
+  if(aHas(q,['تامين','تعاقد','شركه','شركات','نقابه','كارنيه'])){ botSay(c.ins? '🩺 '+esc(c.ins) : 'معلش مفيش عندي معلومة عن التأمين 🙏'+aCallLine(d)); return aAfter(); }
+  if(aHas(q,['فيزا','كاش','طريقه الدفع','طرق الدفع','ادفع','انستا','محفظه','فودافون'])){ botSay(c.pay? '💳 '+esc(c.pay) : 'معلش مفيش عندي معلومة 🙏'+aCallLine(d)); return aAfter(); }
+  /* مواعيد العيادة نفسها */
+  if(!DR && aHas(q,['بتفتحوا','بتقفلوا','بتفتح','بتقفل','مواعيد العياده','مواعيد المركز','شغالين','فاتحين','الجمعه شغال','اجازه','اجازتكم'])){
+    var offN=(d.off||[]).map(function(w){ return DAYS[w]; }).join(' و');
+    botSay((c.hours?'🕐 '+esc(c.hours):'🕐 مواعيد كل دكتور مختلفة - اسألني عن دكتور معيّن')+(offN && !c.hours?'<br>الأجازة: '+esc(offN):'')+(d.closed?'<br>النهارده اليوم اتقفل خلاص':'')); return aAfter(); }
+  /* إزاي أحجز */
+  if(aHas(q,['ازاي احجز','احجز ازاي','عايز احجز','عاوز احجز','عايزه احجز','الحجز ازاي','طريقه الحجز','اقدر احجز','ينفع احجز','احجز لاكتر','احجز لحد'])){
+    var ah=(INFO.docs||[]).some(function(x){ return (x.days||[]).some(function(y){ return y.d!==d.t; }); });
+    botSay('الحجز من الجدول اللي تحت 👇<br>١- اختار الدكتور<br>٢- اكتب رقم موبايلك<br>٣- اختار مين هيكشف (تقدر تحجز لأكتر من حد على نفس الرقم)<br>٤- ابعت الطلب، والعيادة تأكده ويوصلك رقم دورك'+(ah?'<br>وتقدر تحجز للأيام الجاية كمان':'<br>الحجز للنهارده بس'));
+    return aAfter([{t:'📝 روح للجدول',v:'b:'}]); }
+  /* زحمة / كام واحد مستني */
+  if(aHas(q,['زحمه','كام واحد','مستني','منتظرين','عدد','فيه ناس','فاضي'])){
+    var LZ=(DR?DR.L:docs).filter(function(x){ return aSchedOn(x,d.t)||x.arr; });
+    if(!LZ.length){ botSay('مفيش دكاترة شغالين النهارده'+(DR?' بالاسم ده':'')+' 🙏'); return aAfter(); }
+    botSay(LZ.map(function(x){ var n=(+x.here||0)+(+x.wait||0); return '<b>'+esc(x.name)+'</b>: '+(x.sorry?'اعتذر النهارده':(n||x.inn? (x.inn?'واحد جوه و':'')+n+' مستني' : 'مفيش حد مستني دلوقتي')); }).join('<br>')); return aAfter(); }
+  /* دكتور معيّن أو تخصص */
+  if(DR){ var L=DR.L, dd=days, btns=[];
+    var head=DR.by==='spec'? 'دكاترة '+esc(DR.w)+' عندنا: ' : '';
+    if(!dd || dd.today){ botSay(head+L.map(function(x){ var b=aBookBtn(x); if(b) btns.push(b); return '<b>'+esc(x.name)+'</b>'+(x.spec?' <small>('+esc(x.spec)+')</small>':'')+'<br>'+aToday(x,d)+(dd?'':(function(){ var fu=x.sched.filter(function(s){ return s.d!==d.t; }).slice(0,4); return fu.length? '<br>🗓️ مواعيده الجاية: '+fu.map(function(s){ return dl(s.d)+' '+aRange(s.t); }).join(' - ') : ''; })()); }).join('<hr class="bhr">')); }
+    else botSay(head+L.map(function(x){ var hits=dd.L.map(function(ds){ var tt=aSchedOn(x,ds); return tt? dl(ds)+' '+aRange(tt) : ''; }).filter(Boolean); var b=aBookBtn(x); if(b) btns.push(b);
+      return '<b>'+esc(x.name)+'</b>'+(x.spec?' <small>('+esc(x.spec)+')</small>':'')+'<br>'+(hits.length? '✅ موجود'+(x.sex==='f'?'ة':'')+' '+esc(dd.lbl)+':<br>'+hits.join('<br>') : '✕ مش موجود'+(x.sex==='f'?'ة':'')+' '+esc(dd.lbl)+aNext(x,d,0)); }).join('<hr class="bhr">'));
+    return aAfter(btns.slice(0,3)); }
+  /* مين موجود (النهارده / بكرة / …) */
+  if(days || aHas(q,['مين موجود','مين الدكاتره','الدكاتره','دكاتره','مين شغال','مين جاي','مين النهارده'])){
+    var dd2=days||{L:[d.t],lbl:'النهارده',today:1}, L2=docs.filter(function(x){ return dd2.L.some(function(ds){ return aSchedOn(x,ds); }); });
+    if(!L2.length){ botSay('مفيش دكاترة '+esc(dd2.lbl)+' 🙏'); return aAfter(); }
+    if(dd2.today) botSay('الدكاترة النهارده:<br>'+L2.map(function(x){ var tt=aSchedOn(x,d.t); return '• <b>'+esc(x.name)+'</b>'+(x.spec?' <small>('+esc(x.spec)+')</small>':'')+' - '+(x.sorry?'اعتذر 🙏':x.arr?(x.left?'مشي':'موجود ✅'):aRange(tt)); }).join('<br>'));
+    else botSay('الدكاترة '+esc(dd2.lbl)+':<br>'+L2.map(function(x){ return '• <b>'+esc(x.name)+'</b>'+(x.spec?' <small>('+esc(x.spec)+')</small>':'')+' - '+dd2.L.map(function(ds){ var tt=aSchedOn(x,ds); return tt? (dd2.L.length>1?dl(ds)+' ':'')+aRange(tt) : ''; }).filter(Boolean).join(' / '); }).join('<br>'));
+    return aAfter([{t:'📝 روح للجدول',v:'b:'}]); }
+  botSay('معلش مش فاهم سؤالك 🙏 جرّب تكتب اسم الدكتور أو التخصص واليوم - مثلًا: «دكتور الأطفال بكرة»'+aCallLine(d)); aAfter();
+}
 function botOpen(){
-  BOT={list:[],pre:[],busy:0};
+  BOT={list:[],pre:[],busy:0}; ASK.wantPh=0;
   var o=document.createElement('div'); o.id='botOv'; o.className='botov';
-  o.innerHTML='<div class="botbx"><div class="both"><span class="botav">💬</span><div><b>مساعد الحجز</b><small>'+esc((INFO.cl&&INFO.cl.name)||'')+'</small></div><button type="button" class="botx" id="botX">✕</button></div>'+
+  o.innerHTML='<div class="botbx"><div class="both"><span class="botav">💬</span><div><b>مساعد الاستفسارات</b><small>'+esc((INFO.cl&&INFO.cl.name)||'')+'</small></div><button type="button" class="botx" id="botX">✕</button></div>'+
     '<div class="botmsgs" id="botM"></div><div class="botin" id="botIn"></div></div>';
   document.body.appendChild(o); requestAnimationFrame(function(){ o.classList.add('show'); });
   $('botX').onclick=botClose;
-  botSay('أهلًا بيك 👋 أنا مساعد الحجز، هحجزلك في خطوات بسيطة.');
-  if(INFO.bot==='ai'){ botSay('اكتبلي طلبك بكلامك، زي: «عايز أحجز كشف لابني يوسف عند دكتور الأطفال ورقمي 01xxxxxxxxx»، أو اختار بالأزرار.'); botAiAsk(); }
-  else botDoctor();
+  botSay('أهلًا بيك 👋 أنا مساعد العيادة. اسألني عن الدكاترة ومواعيدهم، أو حجزك ودورك، أو عنوان العيادة.');
+  aMenu(); aData(function(){});
 }
 function botClose(){ var o=$('botOv'); if(!o) return; o.classList.remove('show'); setTimeout(function(){ if(o.parentNode) o.parentNode.removeChild(o); },300); }
 function botSay(t,me){ var m=$('botM'); if(!m) return; var d=document.createElement('div'); d.className='bmsg '+(me?'me':'bot'); d.innerHTML=t; m.appendChild(d); m.scrollTop=m.scrollHeight; }
@@ -756,7 +866,7 @@ function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhP
     if(!PICK.osex && !SIMPLE()){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
 function draw(){
   var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>'+
-    (botOn() && INFO.docs.length? '<button type="button" class="botbtn" id="botGo"><span>💬</span><b>احجز مع المساعد</b><small>'+(INFO.bot==='ai'?'اكتبله طلبك بكلامك':'هيسألك خطوة خطوة')+'</small></button>' : '');
+    (botOn()? '<button type="button" class="botbtn" id="botGo"><span>💬</span><b>عندك سؤال؟</b><small>اسأل المساعد عن الدكاترة ومواعيدهم أو حجزك</small></button>' : '');
   if(!INFO.docs.length){
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
       '<p class="meta">مفيش دكاترة متاحين للحجز النهاردة. جرّب تاني بعد شوية'+
