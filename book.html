@@ -429,9 +429,12 @@ function aToday(x,d){ var tt=aSchedOn(x,d.t), N=aDrNoun(x);
 function aWait(x){ var n=(+x.here||0)+(+x.wait||0); if(!n && !x.inn) return ''; return '<br>👥 '+(x.sex==='f'?'عندها':'عنده')+' دلوقتي '+(x.inn?'واحد جوه و':'')+n+' مستني ('+(+x.here||0)+' حاضر و'+(+x.wait||0)+' حاجز لسه ما وصلش)'; }
 function aNext(x,d,skipToday){ for(var i=0;i<x.sched.length;i++){ if(skipToday && x.sched[i].d===d.t) continue; return '<br>📅 أقرب يوم ليه: '+dl(x.sched[i].d)+' '+aRange(x.sched[i].t); } return ''; }
 function aBookBtn(x){ var ok=(INFO.docs||[]).some(function(y){ return String(y.id)===String(x.id) && (y.todayT || (y.days&&y.days.length)); }); return ok? {t:'📝 احجز عند '+esc(x.name),v:'b:'+x.id} : null; }
-function aMenu(){ botBtns([{t:'👨‍⚕️ مين موجود النهارده؟',v:'q:مين موجود النهارده'},{t:'🎫 حجزي ودوري',v:'q:حجزي'},{t:'📍 العنوان واللوكيشن',v:'q:العنوان'},{t:'☎️ رقم العيادة',v:'q:رقم العياده'},{t:'❓ إزاي أحجز؟',v:'q:ازاي احجز'}].concat([{t:'✍️ اكتب سؤالك',v:'w'}]),aPick); }
+function aMenu(){ ASK.train=0; botBtns([{t:'👨‍⚕️ مين موجود النهارده؟',v:'q:مين موجود النهارده'},{t:'🎫 حجزي ودوري',v:'q:حجزي'},{t:'📍 العنوان واللوكيشن',v:'q:العنوان'},{t:'☎️ رقم العيادة',v:'q:رقم العياده'},{t:'❓ إزاي أحجز؟',v:'q:ازاي احجز'}].concat([{t:'✍️ اكتب سؤالك',v:'w'},{t:'🧠 تطوير المساعد الذكي',v:'t'}]),aPick); }
 function aAsk(){ botInput('اكتب سؤالك… مثلًا: دكتور أحمد موجود بكرة؟','text',function(v){ botSay(esc(v),1); $('botIn').innerHTML=''; aAnswer(v); }); }
-function aPick(v){ if(v==='w') return aAsk(); if(v.indexOf('q:')===0) return aAnswer(v.slice(2)); if(v.indexOf('b:')===0){ PICK.dr=v.slice(2); botClose(); draw(); setTimeout(function(){ var e=document.querySelector('#fP'); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); try{ e.focus({preventScroll:true}); }catch(x){} } },350); return; } aMenu(); }
+function aTrain(){ ASK.train=1;
+  botSay('🧠 <b>تطوير المساعد الذكي</b><br>اسألني أي سؤال يخطر على بالك عن المركز أو الدكاترة أو الحجز - الهدف إني أتعلّم وأفيد الناس أكتر.<br>✅ لو عارف الإجابة: هجاوبك على طول.<br>📝 لو معرفتش: سؤالك بيتسجّل، وهتعلّمه وهيبقى عندي إجابته في أقرب تحديث.');
+  aAsk(); }
+function aPick(v){ if(v==='t') return aTrain(); if(v==='t2') return aAsk(); if(v==='w') return aAsk(); if(v.indexOf('q:')===0) return aAnswer(v.slice(2)); if(v.indexOf('b:')===0){ PICK.dr=v.slice(2); botClose(); draw(); setTimeout(function(){ var e=document.querySelector('#fP'); if(e){ e.scrollIntoView({behavior:'smooth',block:'center'}); try{ e.focus({preventScroll:true}); }catch(x){} } },350); return; } aMenu(); }
 function aAfter(extra){ var o=(extra||[]).filter(Boolean); o.push({t:'✍️ سؤال تاني',v:'w'}); o.push({t:'☰ القايمة',v:'m'}); botBtns(o,function(v){ if(v==='m') return aMenu(); aPick(v); }); }
 window.__ob={call:function(o,cb){ call(o,cb||function(){}); }, info:function(){ return INFO; }};
 function aTagSet(t){ if(!ASK.tag) ASK.tag=t; }
@@ -553,6 +556,7 @@ function aReply(q,raw,d){
   if(um && ' موجود موجوده متواجد متواجده النهارده انهارده بكره جاي جايه هيجي بيجي الساعه امتي امتى وصل وصلت فاضي الكشف كشف اللي مين عندكم فيه في هو هي '.indexOf(' '+um[4]+' ')<0){ aTagSet('دكتور مش عندي');
     var tl1=aTel(d); botSay('معنديش معلومة عن الدكتور ده 🙏 تواصل مع العيادة'+(tl1?' على <b dir="ltr">'+esc(tl1)+'</b> <a class="blnk" href="tel:'+esc(tl1)+'">اتصل</a>':'')+' وهيفيدوك.'); return aAfter([{t:'👨‍⚕️ مين موجود النهارده؟',v:'q:مين موجود النهارده'},{t:'📝 روح للجدول',v:'b:'}]); }
   aTagSet('❓ ما اتفهمش');
+  if(ASK.train){ botSay('سؤال حلو 👌 لسه معرفش إجابته - اتسجّل ✓ وهتعلّمه في أقرب تحديث. شكرًا إنك بتساعدني أتعلّم 🙏'+aCallLine(d)); return aAfter([{t:'🧠 اسأل سؤال تاني للتطوير',v:'t2'}]); }
   botSay('معلش مش فاهم سؤالك 🙏 جرّب تكتب اسم الدكتور أو التخصص واليوم - مثلًا: «دكتور الأطفال بكرة»'+aCallLine(d)); aAfter();
 }
 function botOpen(){
