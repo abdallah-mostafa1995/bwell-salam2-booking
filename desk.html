@@ -170,7 +170,7 @@ function notify(n){ beep(); if(!('Notification' in window) || Notification.permi
 $('bell').onclick=function(){ if(!('Notification' in window)){ toast('الموبايل ده مش بيدعم الإشعارات — اعتمدي على تليجرام',1); return; }
   Notification.requestPermission().then(function(p){ toast(p==='granted'?'الإشعارات اتفعّلت ✓ (والمكتب مفتوح أو في الخلفية)':'الإشعارات مقفولة من الموبايل',p!=='granted'); }); };
 /* ===== الشاشات ===== */
-function show(){
+function show(){ try{ if(TOK&&ST) setTimeout(dayGate,0); else { var go=document.getElementById('dgOv'); if(go) go.remove(); } }catch(e){}
   $('login').classList.toggle('hide',!!TOK); $('nav').classList.toggle('hide',!TOK);
   if(!TOK){ ['v-req','v-new','v-bk','v-set','pcOn','stat'].forEach(function(i){ $(i).classList.add('hide'); }); return; }
   if(!ST){ return; }
@@ -345,6 +345,27 @@ function drawBk(){
 }
 /* ===== ⚙ ضبط الأونلاين برّه العيادة ===== */
 /* بدء يوم جديد من الموبايل (والجهاز مقفول) — يوم واحد بس، والجهاز بياخده زي ما هو */
+/* كارت إجباري أول ما المكتب يفتح: يوم قديم مفتوح → لازم يتقفل · النهارده لسه ما بدأش → لازم يبدأ · أجازة → تختار */
+var DGATE_SKIP='';
+function dayGate(){ var o=document.getElementById('dgOv'); if(!ST || !ST.today || !ST.cal){ if(o) o.remove(); return; }
+  var h='';
+  if(ST.today<ST.cal && !ST.closed)
+    h='<div style="font-size:40px">⚠️</div><h2 style="margin:6px 0">يوم '+esc(dl(ST.today))+' لسه مفتوح</h2><p class="meta">لازم يتقفل الأول عشان نبدأ يوم '+esc(dl(ST.cal))+'. الحاجزين اللي ما جوش بيتسجّلوا «ما حضرش»، وجهاز الاستقبال بيقفله عنده أول ما يفتح.</p><button class="btn bad wide" id="dgClose">🌙 اقفلي يوم '+esc(dl(ST.today))+'</button>';
+  else if(!ST.started && !ST.closed && ST.today===ST.cal){
+    if(ST.holiday){ if(DGATE_SKIP===ST.cal){ if(o) o.remove(); return; }
+      h='<div style="font-size:40px">🌴</div><h2 style="margin:6px 0">النهارده أجازة</h2><p class="meta">'+esc(dl(ST.cal))+' - الحجز الأونلاين لليوم ده مقفول.</p><p style="font-weight:700">عايزة تبدأي يوم شغل النهارده؟</p>'+
+        '<button class="btn ok wide" id="dgHoli">أيوه، ابدئي يوم شغل</button><button class="btn ghost wide" id="dgSkip" style="margin-top:8px">لأ، هشتغل على الحجوزات الجاية بس</button>'; }
+    else h='<div style="font-size:40px">🌅</div><h2 style="margin:6px 0">هنستأذنك تبدأي يوم جديد</h2><p class="meta">'+esc(dl(ST.cal))+' - الحجز الأونلاين للنهاردة بيفتح بعد البدء، وجهاز الاستقبال بياخد نفس اليوم أول ما يفتح.</p><button class="btn ok wide" id="dgStart">▶️ ابدئي يوم '+esc(dl(ST.cal))+'</button>';
+  }
+  if(!h){ if(o) o.remove(); return; }
+  if(!o){ o=document.createElement('div'); o.id='dgOv'; o.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(30,25,15,.55);display:flex;align-items:center;justify-content:center;padding:18px'; document.body.appendChild(o); }
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center;margin:0">'+h+'</div>';
+  var busy=function(b){ b.disabled=true; b.style.opacity='.6'; };
+  if($('dgClose')) $('dgClose').onclick=function(){ busy(this); act({a:'deskset',kind:'close',d:{date:ST.today}},function(){ toast('اتقفل يوم '+dl(ST.today)+' ✓'); }); };
+  if($('dgStart')) $('dgStart').onclick=function(){ busy(this); act({a:'deskset',kind:'start',d:{}},function(){ toast('اليوم بدأ ✓'); }); };
+  if($('dgHoli')) $('dgHoli').onclick=function(){ busy(this); act({a:'deskset',kind:'start',d:{holi:1}},function(){ toast('اليوم بدأ ✓'); }); };
+  if($('dgSkip')) $('dgSkip').onclick=function(){ DGATE_SKIP=ST.cal; o.remove(); };
+}
 function dayStartHtml(){ if(!ST || ST.pc || ST.started) return '';
   if(ST.today && ST.cal && ST.today<ST.cal) return '<div class="card" style="background:#fdecea;border-color:#f5b7b1"><b>⚠️ يوم '+esc(dl(ST.today))+' لسه مفتوح على جهاز الاستقبال</b><p class="meta">لازم يتقفل من البرنامج الأول، وبعدين تقدري تبدئي يوم جديد.</p></div>';
   if(ST.holiday) return '<div class="card" style="background:#eef6ff"><b>🌴 النهارده أجازة ('+esc(dl(ST.cal))+')</b><p class="meta">الحجز الأونلاين ومكتب الأونلاين مقفولين. بدء يوم شغل يوم الأجازة بيتعمل من جهاز الاستقبال بس.</p></div>';
