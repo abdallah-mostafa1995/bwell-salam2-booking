@@ -195,7 +195,7 @@ function drawReq(){
   var free=L.filter(function(r){ return !PEND[r.id]; });
   if(free.length>1){ var nd={}; free.forEach(function(r){ nd[r.dr]=1; });
     h+='<div class="card" style="padding:10px"><button class="btn ok wide" id="okAll">✅ تأكيد الكل ('+free.length+')</button><div class="meta" style="margin-top:6px;text-align:center">'+free.length+' طلب عند '+Object.keys(nd).length+' دكتور</div></div>'; }
-  if(ST.note && (ST.note.at||ST.note.text)) h+='<div class="card" style="background:#fffbea"><b>📣 الرسالة للعملاء:</b> '+esc(ST.note.at?('تابع حالة حجزك ومعرفة دورك بعد الساعة '+hm(ST.note.at)+'. '):'')+esc(ST.note.text||'')+'</div>';
+  if(ST.note && ST.note.text) h+='<div class="card" style="background:#fffbea"><b>📣 الرسالة للعملاء:</b> '+esc(ST.note.text||'')+'</div>';
   if(!L.length) h+='<div class="card empty">مفيش طلبات جديدة ✓<br><span class="meta">أول ما يجي طلب هيرن هنا'+(('Notification' in window && Notification.permission==='granted')?'':' — فعّلي الإشعارات من 🔔 فوق')+'</span></div>';
   /* أفراد العيلة (نفس الرقم) في كارت واحد: تأكيد واحد واحد أو الكل، وتعديل الاسم والخدمة */
   var G=[], GI={}; L.forEach(function(r){ var k=String(r.phone||''); if(GI[k]==null){ GI[k]=G.length; G.push([]); } G[GI[k]].push(r); });
@@ -379,14 +379,14 @@ function drawSet(){
     (localStorage.getItem('fcmok')? '<div class="pill p-ok">✓ متفعّلة على الموبايل ده</div> <button class="btn sm out" id="fcmGo">تفعيل تاني</button>' : '<button class="btn ok wide" id="fcmGo">🔔 فعّلي الإشعارات على الموبايل ده</button>')+'</div>' : '')+'<div class="card"><h2>🌐 الحجز الأونلاين</h2><div class="sw"><b>الأونلاين '+(ST.on?'مفتوح':'مقفول')+'</b><label class="tg"><input type="checkbox" id="sOn"'+(ST.on?' checked':'')+'><span></span></label></div>'+
     '<p class="meta">لو قفلتيه، صفحة الحجز تقول للعملاء إن الحجز مقفول، ويفضل مقفول لحد ما تفتحيه (من هنا أو من البرنامج).</p></div>';
   h+='<div class="card"><h2>📣 رسالة للعملاء</h2><p class="meta">بتظهر في صفحة الحجز ومتابعة الحجز طول ما جهاز الاستقبال مقفول، وبتختفي لوحدها أول ما يفتح.</p>'+
-    '<label class="l">«تابع حالة حجزك ومعرفة دورك بعد الساعة …»</label><input id="sAt" type="time" dir="ltr" value="'+esc(n.at||'')+'">'+
-    '<label class="l">كلام إضافي (اختياري)</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
+
+    '<label class="l">الرسالة</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
   if(ST.closed) h+='<div class="card" style="background:#fff4e5"><b>🌙 اليوم اتقفل من البرنامج</b><p class="meta">صفحة الحجز مش بتعرض دكاترة النهاردة لحد ما اليوم يتفتح تاني.</p>'+reopenBtn()+'</div>';
   var dcf=ST.centre && (!ST.rules || +ST.rules.drconf), TD=ST.docs.filter(function(d){ return d.todayT || d.conf || d.sorry || d.arr; }), OT=ST.docs.filter(function(d){ return TD.indexOf(d)<0; });
   h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">👨‍⚕️ دكاترة النهاردة</h2><button class="btn sm" id="sDayImg">🖼 صورة جدول اليوم</button><button class="btn sm" id="sQrImg" style="margin-inline-start:6px">🔳 صورة الباركود</button></div>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+TD.map(function(d){
       return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">'+(d.todayT?'معاده '+hm(d.todayT):'من غير معاد')+(d.arr?' · وصل '+hm(d.arr):'')+'</span></span>'+
-        '<span class="row" style="gap:6px;width:100%;margin:6px 0 2px"><span class="meta">معاد النهاردة</span><input type="time" dir="ltr" style="width:120px" id="tt'+esc(d.id)+'" value="'+esc(String(d.todayT||'').slice(0,5))+'"><button class="btn sm" data-tsave="'+esc(d.id)+'">حفظ</button><button class="btn ghost sm" data-toff="'+esc(d.id)+'" title="يتشال من النهاردة بس">مش جاي</button></span>'+
+        '<span class="row" style="gap:6px;width:100%;margin:6px 0 2px"><span class="meta">معاد النهاردة</span><input type="time" dir="ltr" style="width:120px" id="tt'+esc(d.id)+'" value="'+esc(String(d.todayT||'').slice(0,5))+'"><button class="btn sm" data-tsave="'+esc(d.id)+'">حفظ</button></span>'+
         (dcf?'<label class="row meta" style="gap:6px">مؤكَّد للأونلاين <span class="tg"><input type="checkbox" data-conf="'+esc(d.id)+'"'+(d.conf?' checked':'')+'><span></span></span></label>':'')+
         '<label class="row meta" style="gap:6px">معتذر <span class="tg"><input type="checkbox" data-sorry="'+esc(d.id)+'"'+(d.sorry?' checked':'')+'><span></span></span></label></div>'; }).join('')+
     (TD.length?'':'<div class="empty">'+(ST.docs.length?'مفيش دكاترة في جدول النهاردة':'لسه مفيش دكاترة وصلت من البرنامج — افتحي البرنامج على جهاز الاستقبال مرة واحدة وهو متصل بالنت')+'</div>')+
@@ -399,7 +399,7 @@ function drawSet(){
   h+='<div class="card"><div class="row"><span class="grow meta">تعديلات مستنية تتنقل للبرنامج: <b>'+ST.pending+'</b></span><button class="btn ghost sm" id="sOut">خروج</button></div></div>';
   $('v-set').innerHTML=h;
   $('sOn').onchange=function(){ var on=this.checked; if(!on && !confirm('تقفلي الحجز الأونلاين؟')){ this.checked=true; return; } act({a:'deskset',kind:'online',d:{on:on?1:0}},function(){ toast(on?'الأونلاين اتفتح ✓':'الأونلاين اتقفل'); }); };
-  $('sNote').onclick=function(){ act({a:'deskset',kind:'note',d:{at:$('sAt').value,text:$('sTx').value}},function(){ toast('الرسالة ظهرت للعملاء ✓'); }); };
+  $('sNote').onclick=function(){ act({a:'deskset',kind:'note',d:{at:'',text:$('sTx').value}},function(){ toast('الرسالة ظهرت للعملاء ✓'); }); };
   $('sNoteX').onclick=function(){ act({a:'deskset',kind:'note',d:{}},function(){ toast('الرسالة اتشالت'); }); };
   [].forEach.call(document.querySelectorAll('[data-conf]'),function(c){ c.onchange=function(){ act({a:'deskset',kind:'conf',d:{dr:c.getAttribute('data-conf'),on:c.checked?1:0}},function(){ toast('اتحفظ ✓'); }); }; });
   [].forEach.call(document.querySelectorAll('[data-sorry]'),function(c){ c.onchange=function(){ var on=c.checked; if(on && !confirm('الدكتور معتذر النهاردة؟ الحجز عنده هيقفل للنهاردة.')){ c.checked=false; return; } act({a:'deskset',kind:'sorry',d:{dr:c.getAttribute('data-sorry'),on:on?1:0}},function(){ toast('اتحفظ ✓'); }); }; });
