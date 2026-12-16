@@ -140,7 +140,7 @@ var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'], WK=[6,0,1,2,3,4,5];
 var TOK=localStorage.getItem('deskt')||'', ST=null, V='req', DAY='', SEEN={}, FIRST=true, BUSY=0;
 var REL=[['self','صاحب الرقم'],['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت']];
-var ERR={closed:'اليوم اتقفل من البرنامج — اختاري يوم من الأيام الجاية',susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
+var ERR={holiday:'النهارده أجازة - بدء اليوم من جهاز الاستقبال بس',oldopen:'فيه يوم قديم لسه مفتوح على جهاز الاستقبال',late:'عدّت ساعة على قفل اليوم - مينفعش يرجع',closed:'اليوم اتقفل من البرنامج — اختاري يوم من الأيام الجاية',susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
   name:'اكتبي الاسم',phone:'رقم التليفون لازم ١١ رقم ويبدأ بـ 01',dr:'اختاري الدكتور',date:'اليوم ده مش متاح للدكتور',svc:'اختاري الخدمة',auth:'لازم تدخلي تاني',net:'مفيش نت — جرّبي تاني'};
 function toast(m,e){ var t=document.createElement('div'); t.className='toast'+(e?' e':''); t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
 function hm(s){ var m=String(s||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
@@ -191,7 +191,7 @@ function relTxt(r){ if(!r) return ''; if(r.indexOf('other:')===0) return r.slice
 var PEND={}, EDQ={};
 function todayOnly(){ return !!(ST && ST.rules && ST.rules.todayonly); }
 function drawReq(){
-  var L=ST.req.filter(function(r){ return !todayOnly() || r.date===ST.today; }), h='';
+  var L=ST.req.filter(function(r){ return !todayOnly() || r.date===ST.today; }), h=dayStartHtml();
   var free=L.filter(function(r){ return !PEND[r.id]; });
   if(free.length>1){ var nd={}; free.forEach(function(r){ nd[r.dr]=1; });
     h+='<div class="card" style="padding:10px"><button class="btn ok wide" id="okAll">✅ تأكيد الكل ('+free.length+')</button><div class="meta" style="margin-top:6px;text-align:center">'+free.length+' طلب عند '+Object.keys(nd).length+' دكتور</div></div>'; }
@@ -344,7 +344,16 @@ function drawBk(){
   [].forEach.call(document.querySelectorAll('[data-day]'),function(b){ b.onclick=function(){ DAY=b.getAttribute('data-day'); load(); }; });
 }
 /* ===== ⚙ ضبط الأونلاين برّه العيادة ===== */
-function reopenBtn(){ return ST.pc? '' : '<div style="margin-top:10px"><button class="btn" data-reopen="1">🔓 افتحي حجز النهاردة تاني</button></div>'; }
+/* بدء يوم جديد من الموبايل (والجهاز مقفول) — يوم واحد بس، والجهاز بياخده زي ما هو */
+function dayStartHtml(){ if(!ST || ST.pc || ST.started) return '';
+  if(ST.today && ST.cal && ST.today<ST.cal) return '<div class="card" style="background:#fdecea;border-color:#f5b7b1"><b>⚠️ يوم '+esc(dl(ST.today))+' لسه مفتوح على جهاز الاستقبال</b><p class="meta">لازم يتقفل من البرنامج الأول، وبعدين تقدري تبدئي يوم جديد.</p></div>';
+  if(ST.holiday) return '<div class="card" style="background:#eef6ff"><b>🌴 النهارده أجازة ('+esc(dl(ST.cal))+')</b><p class="meta">الحجز الأونلاين ومكتب الأونلاين مقفولين. بدء يوم شغل يوم الأجازة بيتعمل من جهاز الاستقبال بس.</p></div>';
+  if(ST.closed) return '';
+  return '<div class="card" style="background:#fffbea;border-color:#f3dc87;text-align:center"><b style="font-size:17px">🌅 اليوم لسه ما بدأش</b><p class="meta">'+esc(dl(ST.cal))+'</p><button class="btn ok wide" id="dStart">▶️ ابدئي يوم جديد</button></div>'; }
+document.addEventListener('click',function(e){ var b=e.target&&e.target.closest&&e.target.closest('#dStart'); if(!b) return;
+  if(!confirm('تبدئي يوم '+dl(ST.cal)+'؟ جهاز الاستقبال هياخد نفس اليوم أول ما يفتح.')) return;
+  act({a:'deskset',kind:'start',d:{}},function(){ toast('اليوم بدأ ✓'); }); });
+function reopenBtn(){ return (ST.pc || !ST.canBack)? '' : '<div style="margin-top:10px"><button class="btn" data-reopen="1">🔓 افتحي حجز النهاردة تاني</button></div>'; }
 function bindReopen(){ [].forEach.call(document.querySelectorAll('[data-reopen]'),function(b){ b.onclick=function(){ if(!confirm('تفتحي الحجز الأونلاين للنهاردة تاني؟ الدكاترة المؤكَّدين هيظهروا في صفحة الحجز.')) return; act({a:'deskset',kind:'reopen',d:{}},function(){ toast('حجز النهاردة اتفتح ✓'); }); }; }); }
 /* ===== إشعارات Firebase: بتوصل والمكتب مقفول ===== */
 function fcmEnable(){
