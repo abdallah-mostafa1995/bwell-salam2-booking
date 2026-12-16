@@ -421,11 +421,11 @@ function aDocs(q,docs){
 function aSchedOn(x,ds){ for(var i=0;i<x.sched.length;i++) if(x.sched[i].d===ds) return x.sched[i].t; return ''; }
 function aToday(x,d){ var tt=aSchedOn(x,d.t), N=aDrNoun(x);
   if(x.sorry) return N+' اعتذر'+(x.sex==='f'?'ت':'')+' النهارده 🙏'+aNext(x,d,1);
-  if(x.arr && x.left) return N+' كان موجود النهارده ومشي الساعة '+hm(x.left)+aNext(x,d,1);
+  if(x.arr && x.left) return N+(x.sex==='f'?' كانت موجودة النهارده ومشيت الساعة ':' كان موجود النهارده ومشي الساعة ')+hm(x.left)+aNext(x,d,1);
   if(x.arr) return '✅ '+N+' موجود'+(x.sex==='f'?'ة':'')+' دلوقتي - وصل'+(x.sex==='f'?'ت':'')+' الساعة '+hm(x.arr)+aWait(x);
-  if(tt) return 'ميعاده النهارده '+aRange(tt)+' - لسه ما وصلش'+(x.sex==='f'?'تش':'')+aWait(x);
-  return N+' مش موجود النهارده'+aNext(x,d,1); }
-function aWait(x){ var n=(+x.here||0)+(+x.wait||0); if(!n && !x.inn) return ''; return '<br>👥 عنده دلوقتي '+(x.inn?'واحد جوه و':'')+n+' مستني ('+(+x.here||0)+' حاضر و'+(+x.wait||0)+' حاجز لسه ما وصلش)'; }
+  if(tt) return (x.sex==='f'?'ميعادها':'ميعاده')+' النهارده '+aRange(tt)+' - لسه ما '+(x.sex==='f'?'وصلتش':'وصلش')+aWait(x);
+  return N+' مش موجود'+(x.sex==='f'?'ة':'')+' النهارده'+aNext(x,d,1); }
+function aWait(x){ var n=(+x.here||0)+(+x.wait||0); if(!n && !x.inn) return ''; return '<br>👥 '+(x.sex==='f'?'عندها':'عنده')+' دلوقتي '+(x.inn?'واحد جوه و':'')+n+' مستني ('+(+x.here||0)+' حاضر و'+(+x.wait||0)+' حاجز لسه ما وصلش)'; }
 function aNext(x,d,skipToday){ for(var i=0;i<x.sched.length;i++){ if(skipToday && x.sched[i].d===d.t) continue; return '<br>📅 أقرب يوم ليه: '+dl(x.sched[i].d)+' '+aRange(x.sched[i].t); } return ''; }
 function aBookBtn(x){ var ok=(INFO.docs||[]).some(function(y){ return String(y.id)===String(x.id) && (y.todayT || (y.days&&y.days.length)); }); return ok? {t:'📝 احجز عند '+esc(x.name),v:'b:'+x.id} : null; }
 function aMenu(){ botBtns([{t:'👨‍⚕️ مين موجود النهارده؟',v:'q:مين موجود النهارده'},{t:'🎫 حجزي ودوري',v:'q:حجزي'},{t:'📍 العنوان واللوكيشن',v:'q:العنوان'},{t:'☎️ رقم العيادة',v:'q:رقم العياده'},{t:'❓ إزاي أحجز؟',v:'q:ازاي احجز'}].concat([{t:'✍️ اكتب سؤالك',v:'w'}]),aPick); }
@@ -457,6 +457,24 @@ function aAnswer(raw){ var q0=aN(raw), q=aClean(q0), ph=ASK.wantPh; ASK.tag=''; 
     aLogQ(raw); }); }
 function aReply(q,raw,d){
   var c=d.ci||{}, docs=d.docs||[], days=aDays(q,d.t), DR=aDocs(q,docs);
+  /* مين عمل السيستم */
+  if(aHas(q,['صمم','صممت','صمتت','مصمم','مصممه','مبرمج','برمج','برمجه','easylife','easy life','ايزي لايف','ايزي','الشركه اللي عملت','اللي عمل السيستم','اللي عمل البرنامج','مين عمل','عمل السيستم','عمل البرنامج'])){ aTagSet('مين عمل السيستم');
+    botSay('💻 السيستم ده تصميم وبرمجة <b>EasyLife Tec</b><br>للتواصل: <b dir="ltr">01112320647</b> <a class="blnk" href="tel:01112320647">اتصل</a> <a class="blnk" href="https://wa.me/201112320647" target="_blank" rel="noopener">واتساب</a>'); return aAfter(); }
+  /* شركة تأمين بالاسم — موجودة في الشركات المتعاقدين معاها ولا لأ */
+  var INSN=[['نيكست كير',['نيكست كير','نيكتس كير','نكست كير','نكستكير','نيكستكير','nextcare','next care']],['أكسا',['اكسا','axa']],['ميت لايف',['ميت لايف','ميتلايف','metlife','met life']],['بوبا',['بوبا','bupa']],['أليانز',['اليانز','allianz']],['مصر للتأمين',['مصر للتامين']],['ميدنت',['ميدنت','mednet']],['جلوب ميد',['جلوب ميد','جلوبميد','جلوب','globemed']],['ميدرايت',['ميدرايت','ميد رايت','ميد رايد','medright']],['ميدشور',['ميدشور','ميد شور']],['رويال',['رويال كير','رويال']],['النصر للبترول',['النصر للبترول']],['حديد عز',['حديد عز','عز الدخيله']]];
+  for(var ii=0;ii<INSN.length;ii++) if(aHas(q,INSN[ii][1])){ aTagSet('التأمين: '+INSN[ii][0]); var ciN=aN(c.ins||''), okI=INSN[ii][1].some(function(w){ return ciN.indexOf(aN(w))>=0; });
+    if(okI) botSay('✅ أيوه، <b>'+esc(INSN[ii][0])+'</b> من الشركات المتعاقدين معاها.'+(c.ins?'<br>🩺 '+esc(c.ins):''));
+    else botSay('<b>'+esc(INSN[ii][0])+'</b> مش ضمن الشركات المتعاقدين معاها اللي عندي دلوقتي 🙏'+(c.ins?'<br>🩺 '+esc(c.ins):'')+'<br>للتأكد تواصل مع العيادة'+aCallLine(d));
+    return aAfter(); }
+  /* تخصص الدكتور اللي اتسأل عليه قبلها («هي تخصص إيه؟») */
+  if((!DR || !DR.L.length) && ASK.lastDR && ASK.lastDR.L.length && aHas(q,['تخصص','تخصصه','تخصصها','تخصصو','بتكشف علي','بيكشف علي','بتكشف على','بيكشف على','دكتور ايه','دكتوره ايه','بتاعت ايه','بتاع ايه'])){ aTagSet('تخصص دكتور');
+    botSay(ASK.lastDR.L.map(function(x){ return '<b>'+esc(x.name)+'</b>: '+(x.spec? esc(x.spec) : 'التخصص مش متسجّل عندي'); }).join('<br>')); return aAfter(); }
+  /* غرف الكشف */
+  if(aHasW(q,['غرفه','غرفتي','غرف','الغرف','الغرفه','اوضه','اوضتي','الاوضه','اوض','غرفة','غرفته','غرفتها','اوضته','اوضتها'])){ aTagSet('غرف الكشف');
+    var RM=d.rooms||{}, LR=(DR&&DR.L.length? DR.L : (ASK.lastDR&&aHas(q,['غرفته','غرفتها','اوضته','اوضتها'])? ASK.lastDR.L : docs.filter(function(x){ return aSchedOn(x,d.t) && !x.sorry; }))), mine=aHas(q,['غرفتي','اوضتي','انا','بتاعتي','هدخل']);
+    var lines=LR.filter(function(x){ return RM[String(x.id)]; }).map(function(x){ var r=RM[String(x.id)]; return '<b>'+esc(x.name)+'</b>: '+esc(r.n||('غرفة '+r.id)); });
+    botSay((mine? 'رقم غرفة دكتورك بيظهر في <b>كارت متابعة حجزك</b> بعد ما الحجز يتأكد 👇<br>' : '')+(lines.length? '🚪 غرف الدكاترة النهارده:<br>'+lines.join('<br>') : (mine?'':'الغرف بتتحدد النهارده من العيادة - وهتظهر في كارت متابعة حجزك بعد ما يتأكد 🙏')));
+    return aAfter(mine? [{t:'🔎 تابع حجزي',v:'q:حجزي'}] : []); }
   /* خدمات مش كشف دكتور (تحاليل، أشعة، طوارئ، غيار…) — تواصل مع العيادة */
   var SV=[['تحاليل',['تحاليل','تحليل','معمل','المعمل','عينه','مزرعه','بول','سحب دم']],['الأشعة والسونار',['اشعه','اشاعات','اشاعه','سونار','ايكو','دوبلر']],['رسم القلب',['رسم قلب','رسم القلب','رسم للقلب']],
     ['الطوارئ',['طوارئ','طواريء','حادث','حادثه','اسعاف','نزيف']],['الغيار والجروح',['غيار','جرح','جروح','فك خياطه','فك سلك','خياطه','غرز']],['قياس ضغط الأذن',['ضغط الاذن','قياس ضغط','سمع']],
@@ -497,7 +515,7 @@ function aReply(q,raw,d){
     if(!c.tel && !c.wa){ botSay('الرقم مش متسجّل عندي 🙏'); return aAfter(); }
     botSay((c.tel?'☎️ <b dir="ltr">'+esc(c.tel)+'</b> <a class="blnk" href="tel:'+esc(c.tel)+'">اتصل</a>':'')+(c.wa?(c.tel?'<br>':'')+'💬 واتساب: <b dir="ltr">'+esc(c.wa)+'</b> <a class="blnk" href="https://wa.me/2'+esc(String(c.wa).replace(/\D/g,''))+'" target="_blank" rel="noopener">افتح واتساب</a>':'')); return aAfter(); }
   /* التأمين / الدفع */
-  if(aHas(q,['تامين','تعاقد','متعاقدين','شركه','شركات','نقابه','كارنيه','ميدرايت','ميد رايت','ميد رايد','جلوب ميد','ميدشور','ميد شور','نيكست كير','اكسا','axa','ميت لايف','met life','ibs','النصر للبترول'])){ aTagSet('التأمين'); botSay(c.ins? '🩺 '+esc(c.ins) : 'معلش مفيش عندي معلومة عن التأمين 🙏'+aCallLine(d)); return aAfter(); }
+  if(aHas(q,['تامين','تعاقد','متعاقدين','شركه','شركات','نقابه','كارنيه','ميدرايت','ميد رايت','ميد رايد','جلوب ميد','ميدشور','ميد شور','نيكست كير','نيكتس كير','اكسا','axa','ميت لايف','met life','ibs','النصر للبترول','الشركات المتاحه','التامين الطبي'])){ aTagSet('التأمين'); botSay(c.ins? '🩺 '+esc(c.ins) : 'معلش مفيش عندي معلومة عن التأمين 🙏'+aCallLine(d)); return aAfter(); }
   if(aHas(q,['فيزا','كاش','طريقه الدفع','طرق الدفع','ادفع','انستا','محفظه','فودافون'])){ aTagSet('طرق الدفع'); botSay(c.pay? '💳 '+esc(c.pay) : 'معلش مفيش عندي معلومة 🙏'+aCallLine(d)); return aAfter(); }
   /* مواعيد العيادة نفسها */
   if(!DR && aHas(q,['بتفتحوا','بتقفلوا','بتفتح','بتقفل','مواعيد العياده','مواعيد المركز','شغالين','فاتحين','الجمعه شغال','اجازه','اجازتكم'])){ aTagSet('مواعيد المركز');

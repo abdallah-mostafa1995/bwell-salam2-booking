@@ -384,7 +384,7 @@ function drawSet(){
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
   if(ST.closed) h+='<div class="card" style="background:#fff4e5"><b>🌙 اليوم اتقفل من البرنامج</b><p class="meta">صفحة الحجز مش بتعرض دكاترة النهاردة لحد ما اليوم يتفتح تاني.</p>'+reopenBtn()+'</div>';
   var dcf=ST.centre && (!ST.rules || +ST.rules.drconf), TD=ST.docs.filter(function(d){ return d.todayT || d.conf || d.sorry || d.arr; }), OT=ST.docs.filter(function(d){ return TD.indexOf(d)<0; });
-  h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">👨‍⚕️ دكاترة النهاردة</h2><button class="btn sm" id="sDayImg">🖼 صورة جدول اليوم</button></div>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+TD.map(function(d){
+  h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">👨‍⚕️ دكاترة النهاردة</h2><button class="btn sm" id="sDayImg">🖼 صورة جدول اليوم</button><button class="btn sm" id="sQrImg" style="margin-inline-start:6px">🔳 صورة الباركود</button></div>'+(dcf?'<p class="meta">حجز النهاردة عند أي دكتور مش بيفتح أونلاين غير لما تعلّمي «مؤكَّد للأونلاين» قدّامه. حجز الأيام الجاية مفتوح على طول.</p>':'')+TD.map(function(d){
       return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">'+(d.todayT?'معاده '+hm(d.todayT):'من غير معاد')+(d.arr?' · وصل '+hm(d.arr):'')+'</span></span>'+
         '<span class="row" style="gap:6px;width:100%;margin:6px 0 2px"><span class="meta">معاد النهاردة</span><input type="time" dir="ltr" style="width:120px" id="tt'+esc(d.id)+'" value="'+esc(String(d.todayT||'').slice(0,5))+'"><button class="btn sm" data-tsave="'+esc(d.id)+'">حفظ</button><button class="btn ghost sm" data-toff="'+esc(d.id)+'" title="يتشال من النهاردة بس">مش جاي</button></span>'+
         (dcf?'<label class="row meta" style="gap:6px">مؤكَّد للأونلاين <span class="tg"><input type="checkbox" data-conf="'+esc(d.id)+'"'+(d.conf?' checked':'')+'><span></span></span></label>':'')+
@@ -410,7 +410,7 @@ function drawSet(){
   [].forEach.call(document.querySelectorAll('[data-wsave]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-wsave'), wk={};
     [].forEach.call(document.querySelectorAll('[data-wk="'+id+'"]'),function(i){ if(i.value) wk[i.getAttribute('data-dw')]=i.value; });
     act({a:'deskset',kind:'week',d:{dr:id,week:wk}},function(){ toast('الجدول اتحفظ ✓'); }); }; });
-  $('sDayImg').onclick=schedImg; bindReopen();
+  $('sDayImg').onclick=schedImg; if($('sQrImg')) $('sQrImg').onclick=qrImg; bindReopen();
   $('sOut').onclick=function(){ if(confirm('تخرجي من المكتب على الموبايل ده؟')) logout(); };
 }
 /* صورة «جدول اليوم» — نفس تصميم جدول جهاز الاستقبال بالظبط، وبتتغير مع أي تعديل في دكاترة النهاردة */
@@ -488,9 +488,51 @@ function schedPaper_(o){
     (c.addr?'<div style="'+cell+';padding:8px;text-align:center;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">'+o.esc(c.addr)+'</div>':'')+
     '<div style="'+cell+';padding:8px;text-align:center"><div style="font-size:14px;color:'+SUB+'">للحجز والاستفسار</div><b style="font-size:21px" dir="ltr">'+o.esc(c.phone||'')+'</b></div></div>';
   return '<div id="schedPaper" style="font-family:'+o.font+';width:864px;box-sizing:border-box;direction:rtl;color:'+INK+';background:'+BR+';border:4px solid '+Y+';border-radius:20px;padding:14px;line-height:1.5">'+head+
-    '<div style="background:'+Y+';color:#262423;border:2px solid '+Y2+';border-radius:14px;padding:8px;text-align:center;margin-top:8px"><div style="font-size:30px;font-weight:700;line-height:1.3">جدول '+o.esc(c.name||'العيادة')+'</div><div style="font-size:19px;font-weight:700">'+o.esc(o.dateTxt)+'</div></div>'+
+    '<div style="background:'+Y+';color:#262423;border:2px solid '+Y2+';border-radius:14px;padding:8px '+(o.url?'112px':'8px')+';text-align:center;margin-top:8px;position:relative;min-height:'+(o.url?'96px':'0')+';display:flex;flex-direction:column;justify-content:center">'+
+      (o.url?'<div style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:#fff;padding:4px;border-radius:8px;line-height:0">'+o.qr(o.url,88)+'</div>':'')+
+      '<div style="font-size:30px;font-weight:700;line-height:1.3">جدول '+o.esc(c.name||'العيادة')+'</div><div style="font-size:19px;font-weight:700">'+o.esc(o.dateTxt)+'</div></div>'+
     '<div style="'+G+';margin:8px 0 6px">'+['العيادة','الطبيب','الموعد'].map(function(x){ return '<div style="background:'+HD+';color:'+HT+';font-weight:700;text-align:center;border-radius:8px;padding:5px;font-size:18px">'+x+'</div>'; }).join('')+'</div>'+
     rowsH+notesH+qrH+'<div style="text-align:center;color:'+SUB+';margin-top:6px;font-size:14px">'+o.esc(c.name||'العيادة')+' - في خدمتك دائمًا</div></div>';
+}
+/* صورة الباركود لوحدها — كارت شيك فيه بيانات المركز والباركود وطريقة تثبيت التطبيق، عشان تتبعت لوحدها */
+function qrCardPaper_(o){
+  var dark=o.dark, Y='#F3CD33', Y2='#E6B800', c=o.c||{};
+  var BR=dark?'#141414':'#E4DFD2', PN=dark?'#242424':'#F7F3EA', INK=dark?'#f4f1e9':'#2b2b2b', SUB=dark?'#cfc8b8':'#5B5347', ICO=dark?'#F3CD33':'#B08A1E', WB=dark?'#1b1b1b':'#fff';
+  var cell='border:2px solid '+Y+';border-radius:12px;background:'+PN, nm=o.esc(c.name||'العيادة');
+  var num=function(i){ return '<div style="flex:0 0 34px;height:34px;border-radius:50%;background:'+Y+';color:#262423;font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center">'+i+'</div>'; };
+  var step=function(i,t,s){ return '<div style="display:flex;gap:10px;align-items:flex-start;margin-top:10px">'+num(i)+'<div style="flex:1"><b style="font-size:18px;line-height:1.4">'+t+'</b>'+(s?'<div style="color:'+SUB+';font-size:14.5px;line-height:1.45">'+s+'</div>':'')+'</div></div>'; };
+  var bar='<div style="display:flex;align-items:center;gap:8px;background:#fff;color:#2b2b2b;border:2px solid '+Y+';border-radius:14px;padding:8px 10px;margin:8px 0 0 0;box-shadow:0 4px 14px rgba(0,0,0,.12)">'+
+    '<span style="font-size:22px">📲</span><div style="flex:1;line-height:1.3"><b style="font-size:14.5px">ثبّت التطبيق على موبايلك</b><div style="font-size:12px;color:#6b6457">بيفتح أسرع من أيقونة على الشاشة الرئيسية</div></div>'+
+    '<div style="position:relative"><div style="background:'+Y+';border-radius:10px;padding:7px 14px;font-weight:800;font-size:14px;box-shadow:0 0 0 4px rgba(243,205,51,.45)">تثبيت</div>'+
+    '<div style="position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;white-space:nowrap;font-size:13px;font-weight:800;color:#c0392b">👆 اضغط هنا</div></div></div>';
+  var steps=step(1,'امسح الكود بكاميرا الموبايل','لو الصورة دي على موبايلك: افتح تطبيق جوجل واضغط الكاميرا واختار الصورة')+
+    step(2,'هتفتحلك صفحة الحجز','احجز دورك واعرف مواعيد الدكاترة من غير ما تتصل')+
+    (o.inst? step(3,'دوس «تثبيت» في الشريط اللي تحت الصفحة','والبرنامج هيبقى أيقونة على موبايلك تفتحه بضغطة وتتابع دورك أول بأول')+'<div style="margin:2px 44px 22px 0">'+bar+'</div>' : '');
+  var perks=['احجز دورك','تابع دورك لحظة بلحظة','مواعيد الدكاترة'].map(function(x){ return '<div style="background:'+WB+';border:1.5px solid '+Y+';border-radius:999px;padding:5px 12px;font-size:14.5px;font-weight:700"><span style="color:'+ICO+'">✓ </span>'+x+'</div>'; }).join('');
+  return '<div id="qrPaper" style="font-family:'+o.font+';width:640px;box-sizing:border-box;direction:rtl;color:'+INK+';background:'+BR+';border:4px solid '+Y+';border-radius:22px;padding:16px;line-height:1.5">'+
+    '<div style="'+cell+';display:flex;align-items:center;justify-content:center;gap:12px;padding:10px">'+(o.logo?'<img src="'+o.esc(o.logo)+'" style="width:60px;height:60px;border-radius:14px;background:#fff;object-fit:contain">':'')+
+      '<div style="text-align:center"><b style="font-size:26px;line-height:1.2">'+nm+'</b>'+(c.addr?'<div style="font-size:14.5px;color:'+SUB+';font-weight:700">'+o.esc(c.addr)+'</div>':'')+'</div></div>'+
+    '<div style="background:'+Y+';color:#262423;border:2px solid '+Y2+';border-radius:14px;padding:10px;text-align:center;margin-top:10px"><div style="font-size:28px;font-weight:800;line-height:1.3">احجز دورك أونلاين</div><div style="font-size:16.5px;font-weight:700">من موبايلك - من غير ما تتصل ولا تستنى</div></div>'+
+    '<div style="display:flex;justify-content:center;margin-top:14px"><div style="background:#fff;padding:14px;border-radius:18px;border:3px solid '+Y+';line-height:0">'+o.qr(o.url,300)+'</div></div>'+
+    '<div style="text-align:center;font-size:17px;font-weight:700;margin-top:6px">امسح الكود بكاميرا الموبايل</div>'+
+    '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px">'+perks+'</div>'+
+    '<div style="'+cell+';padding:6px 14px 12px;margin-top:12px">'+steps+'</div>'+
+    (c.phone?'<div style="'+cell+';margin-top:10px;padding:8px;text-align:center"><span style="font-size:15px;color:'+SUB+'">للحجز والاستفسار </span><b style="font-size:22px" dir="ltr">'+o.esc(c.phone)+'</b></div>':'')+
+    '<div style="text-align:center;color:'+SUB+';margin-top:8px;font-size:14px">'+nm+' - في خدمتك دائمًا</div></div>';
+}
+function qrCardHtml(){ return qrCardPaper_({dark:ST.schedtheme==='dark', c:ST.cl||{}, url:bookUrl(), inst:ST.inst===0?0:1, logo:$('logo').src, qr:qrSvg, esc:esc, font:'Ar,Tahoma'}); }
+function qrImg(){
+  if(IMGB) return; IMGB=1; toast('بجهّز صورة الباركود…');
+  var stop=function(m){ IMGB=0; if(m) toast(m,1); };
+  needLibs(function(ok){ if(!ok) return stop('محتاجة نت عشان تعمل الصورة');
+    var host=document.createElement('div'); host.style.cssText='position:fixed;left:-99999px;top:0;background:#E4DFD2'; host.innerHTML=qrCardHtml(); document.body.appendChild(host);
+    var go=function(){ html2canvas(host.firstChild,{scale:1.5,backgroundColor:null,useCORS:true,logging:false}).then(function(cv){ host.remove();
+        cv.toBlob(function(b){ IMGB=0; var f=new File([b],'باركود الحجز.png',{type:'image/png'});
+          if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f],title:'احجز دورك أونلاين'}).catch(function(){}); return; }
+          var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); toast('اتحفظت صورة الباركود ✓'); },'image/png');
+      }).catch(function(){ host.remove(); stop('ما قدرتش أعمل الصورة — جرّبي تاني'); }); };
+    var im=host.querySelector('img'); (document.fonts&&document.fonts.ready? document.fonts.ready : Promise.resolve()).then(function(){ if(im && !im.complete){ im.onload=im.onerror=go; } else go(); });
+  });
 }
 function schedSheetHtml(){
   var t=ST.today, dd=new Date(t+'T12:00:00'), c=ST.cl||{}, notes=(ST.schednotes&&ST.schednotes.length)? ST.schednotes : SCHED_NOTES_DEF;
