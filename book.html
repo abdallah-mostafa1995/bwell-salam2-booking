@@ -681,6 +681,10 @@ function oneWord(el){ var v=el.value.replace(/\s+/g,''); if(v!==el.value) el.val
 /* حد أقصى N أسماء في الخانة */
 function maxN(el,N){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
   if(w.length>N) v=w.slice(0,N).join(' '); else if(w.length===N && /\s$/.test(v)) v=w.join(' '); if(v!==el.value) el.value=v; }
+/* «زوجة» ← wife (لو الصلة مكتوبة بالكلام بس) */
+function relCode(lbl){ lbl=String(lbl||'').replace(/[()]/g,'').trim(); for(var i=0;i<REL_ONLINE.length;i++) if(REL_ONLINE[i][0]!=='other' && REL_ONLINE[i][1]===lbl) return REL_ONLINE[i][0]; return ''; }
+/* اللي يتكتب جنب الاسم: الصلة نفسها لو معروفة — ولو مش معروفة ما يتكتبش حاجة */
+function relShow(x){ if(!x || !x.rel || x.rel==='self') return ''; if(x.rel==='other'){ var n=String(x.relNote||''); return (n && n!=='مسجّل على الرقم' && n!=='قريب')? n : ''; } return relW(x.rel); }
 function relW(c){ for(var i=0;i<REL_ONLINE.length;i++) if(REL_ONLINE[i][0]===c) return REL_ONLINE[i][1]; return ''; }
 /* الاسم الزيادة اللي جه من اسم الابن الخماسي بيظهر «الأب» بس (من غير «زوج») عشان منحرجش حد */
 function extLbl(c){ return (c==='husband'||c==='father')? 'الأب' : relW(c); }
@@ -718,7 +722,7 @@ function personBlock(i){
   h+='<div class="pblk" id="pb'+i+'">';
   if(PICK.people.length>1) h+='<div class="row pbh"><b>الشخص '+(i+1)+'</b>'+(i?'<button type="button" class="px2" data-rm="'+i+'">✕ شيل</button>':'')+'</div>';
   if(p.fix){ h+='<label class="l">اللي هيكشف</label>'+(p.fixEd? '<input class="n4" data-fxn="'+i+'" autocomplete="off" value="'+esc(p.fix.name)+'">' :
-      '<div class="fixc"><b>'+esc(p.fix.name)+'</b><span>'+esc(relW(p.fix.rel))+'</span><button type="button" class="falink" data-fxe="'+i+'">✏️ تعديل</button></div>'); return h+svcHtml(i,p)+'</div>'; }
+      '<div class="fixc"><b>'+esc(p.fix.name)+'</b><span>'+esc(relShow(p.fix))+'</span><button type="button" class="falink" data-fxe="'+i+'">✏️ تعديل</button></div>'); return h+svcHtml(i,p)+'</div>'; }
   /* مين اللي هيكشف */
   if(reg){
     h+='<label class="l">مين اللي هيكشف؟</label><div class="who2">'+
@@ -839,7 +843,7 @@ function sxDraw(){
       '<div class="rvr"><span>رقم التليفون</span><b dir="ltr">'+esc(V.ph)+'</b></div>'+
       ((PICK.wasNew && (PICK.ownerName||PICK.ownerNoName))? rvLine('o','صاحب الرقم (حضرتك)', PICK.ownerName||'بدون اسم - دوس ✏️ لو حابب تكتبه') : '')+
       (PICK.ext||[]).map(function(x,j){ return rvLine('x'+j, extLbl(x.rel)||'من الأسرة', x.name); }).join('')+
-      V.list.map(function(x,i){ var p=PICK.people[i]||{}; return rvLine(p.fix?'p'+i:'g'+i, (V.list.length>1?'الشخص '+(i+1):'اللي هيكشف')+(x.rel&&x.rel!=='self'&&relW(x.rel)?' - '+relW(x.rel):''), x.name, x.svc); }).join('')+
+      V.list.map(function(x,i){ var p=PICK.people[i]||{}; return rvLine(p.fix?'p'+i:'g'+i, (V.list.length>1?'الشخص '+(i+1):'اللي هيكشف')+(relShow(x)?' - '+relShow(x):''), x.name, x.svc); }).join('')+
       (V.list.length>1?'<div class="rvr"><span>الدخول</span><b>'+(V.tog?'مع بعض في نفس الدور':'كل واحد بدوره')+'</b></div>':'')+
       (V.note?'<div class="rvr"><span>ملاحظة</span><b>'+esc(V.note)+'</b></div>':'')+'</div>'+
       '<button type="button" class="btn" id="rvOk">✔ تأكيد وإرسال الحجز</button><button type="button" class="sxlink" id="rvEd">✏️ تعديل</button>';
@@ -1074,7 +1078,7 @@ function collect(){
       var meNm=(PICK.ownerPick && PICK.ownerPick!=='-')? PICK.ownerPick : (ownerRec()||ow);
       out.push({name:meNm, rel:'self', relNote:'', owner:'', svc:p.svc});
     } else if(p.mem && p.mem!=='-'){
-      var mr=memRec(p.mem)||{}; out.push({name:p.mem, rel:(mr.rc||'other'), relNote:(mr.rc?'':(mr.rel||'مسجّل على الرقم')), owner:ow, svc:p.svc});
+      var mr=memRec(p.mem)||{}, rc0=mr.rc||relCode(mr.rel); out.push({name:p.mem, rel:(rc0||'other'), relNote:(rc0?'':(mr.rel||'مسجّل على الرقم')), owner:ow, svc:p.svc});
     } else {
       if(hasHH() && (PICK.phh||[]).some(function(m){ return m.name!==ownerName(); }) && !p.mem) return {sel:b+'[data-mem]', msg:'اختار مين من المسجّلين، أو «حد جديد»'+who};
       if(!name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك إنت (صاحب الرقم) رباعي الأول'};
@@ -1204,17 +1208,25 @@ function trCard(x){
   var head='<div class="tr"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="meta">'+esc(x.drn||'')+(x.svc?' - '+esc(x.svc):'')+' - '+dl(x.date)+'</div>'+
     ((x.pid && !(INFO&&INFO.obonly))?'<div class="meta">📁 رقم ملفك الطبي: <b>'+esc(x.pid)+'</b></div>':'')+
     (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+'</div><span class="pill '+c+'">'+esc(lbl)+'</span></div>';
-  if(INFO && INFO.obonly){   /* «أونلاين بس»: الدور بيمشي من سيستم المركز — حالة الحجز ومعاد الدكتور بس */
+  var SHQ=!!(INFO&&INFO.showq), SHR=!!(INFO&&INFO.showroom);   /* زرارين في «إدارة الأونلاين»: رقم الدور / رقم الغرفة يظهروا للمريض ولا لأ */
+  if(INFO && INFO.obonly){   /* «أونلاين بس»: حالة الحجز ومعاد الدكتور — والدور والغرفة بس لو الزرار شغّال */
+    if(st==='اتأكد' && SHQ && x.live){ head+=liveBox(x.live, x.num, x.sex); if(SHR && x.live.room) head+=roomBlock(x); return head; }
+    if(st==='اتأكد' && SHR && x.live && x.live.room) head+=roomBlock(x);
     if(st==='اتأكد'){ var g=dg(x.sex), sc=x.live? tstart(x.live.sched) : '';
       head+= (x.live && x.live.sorry)? '<div class="note" style="margin:0 0 10px">❌ '+g.dr+' '+g.etzr+' النهاردة.</div>'
         : (sc? '<div class="note" style="margin:0 0 10px">🕒 '+(x.sex==='m'?'معاد الدكتور':'معاد الدكتورة')+' الساعة '+esc(sc)+'</div>' : ''); }
     return head; }
-  if(st==='اتأكد' && x.live) head+=liveBox(x.live, x.num, x.sex);
-  if(st==='اتأكد' && x.live && x.live.room) head+=roomBlock(x);
+  if(st==='اتأكد' && x.live) head+= SHQ? liveBox(x.live, x.num, x.sex) : liveMini(x.live, x.sex);
+  if(st==='اتأكد' && SHR && x.live && x.live.room) head+=roomBlock(x);
   return head;
 }
 /* صندوق المتابعة الحية: الدكتورة وصلت؟ وقدامك كام دور؟ */
 function dg(sex){ var m=(sex==='m'); return {dr:m?'الدكتور':'الدكتورة', wasl:m?'وصل':'وصلت', mawg:m?'موجود':'موجودة', insa:m?'انصرف':'انصرفت', etzr:m?'اعتذر':'اعتذرت', tewsl:m?'يوصل':'توصل', wslsh:m?'وصلش':'وصلتش'}; }
+/* من غير رقم الدور: الدكتور وصل ولا لأ بس */
+function liveMini(v, sex){ var g=dg(sex);
+  if(v.sorry) return '<div class="note" style="margin:0 0 10px">❌ '+g.dr+' '+g.etzr+' النهاردة.</div>';
+  var t= v.left? '⚪ '+g.dr+' '+g.insa : v.arr? '🟢 '+g.dr+' '+g.wasl+' الساعة '+hm(v.arr) : '🕒 '+g.dr+' لسه ما '+g.wslsh+(tstart(v.sched)?' — '+(sex==='m'?'معاده':'معادها')+' الساعة '+tstart(v.sched):'');
+  return '<div class="note" style="margin:0 0 10px">'+t+'</div>'; }
 function liveBox(v, num, sex){
   var g=dg(sex), rows=[], arrTxt, q=v.q, m=v.qm||{}, big='';
   if(v.sorry){ return '<div class="note" style="margin:0 0 10px">❌ '+g.dr+' '+g.etzr+' النهاردة.</div>'; }
@@ -1235,7 +1247,7 @@ function liveBox(v, num, sex){
     else if(q.k==='miss') rows.push('⚠️ <b>دورك جه وإنت مش موجود.</b> أول ما توصل كلّم الاستقبال، وهيرجّعوك في الدور.');
     else if(q.k==='no'||q.k==='cx') rows.push('اتلغى، لأنك ما حضرتش قبل نهاية اليوم.');
     else {
-      if(q.k==='w0') big='<div class="qbig sm">دورك: هيتحدد لما توصل</div>';
+      if(q.k==='w0') big= q.n? '<div class="qbig">دورك #'+q.n+'</div>' : '<div class="qbig sm">دورك: هيتحدد لما توصل</div>';
       else if(q.n) big='<div class="qbig">دورك #'+q.n+'</div>';
       if(q.k==='next'){
         if(v.arr && !v.left) rows.push('🔔 <b>'+(m.ins? 'مفيش حد قدامك. إنت اللي هتدخل بعد اللي جوه، فخليك جنب باب العيادة.' : 'إنت اللي عليك الدور دلوقتي. اتفضل جنب باب العيادة.')+'</b>');
@@ -1256,7 +1268,7 @@ function liveBox(v, num, sex){
       if(w) rows.push('<span class="qwarn">'+w+'</span>');
     }
     rows.push('<span class="meta">'+arrTxt+'</span>');
-    if(v.serving && q.k!=='in' && q.k!=='done') rows.push('<span class="meta">دلوقتي بيكشف رقم '+v.serving+'</span>');
+    var svN=(m && m.sv)||v.serving; if(svN && q.k!=='in' && q.k!=='done') rows.push('<span class="meta">'+g.dr+' دلوقتي مع رقم <b>'+svN+'</b></span>');
     return '<div class="note" style="margin:0 0 10px">'+big+rows.join('<br>')+'</div>';
   }
   /* لسه البرنامج ما بعتش المكان المحسوب — عرض بسيط */
