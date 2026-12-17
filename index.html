@@ -939,6 +939,11 @@ function sxDraw(){
     if(SX.step==='c'){ sxOpen('g'); }
     else if(SX.step==='mom'){ var p=PICK.people[SX.pi]; if(p){ p.rel=''; p.relErr=1; } sxClose(); draw(); } });
 }
+/* «نوع الحجز»: عيادة عادي ولا شركة تأمين طبي (إعداد من البرنامج - اختياري للمريض) */
+function insAskHtml(){ var q=INFO&&INFO.insq; if(!(q&&q.on&&q.L&&q.L.length)) return '';
+  var o=function(v,t){ return '<div class="opt'+(PICK.insT===v?' on':'')+'" data-it="'+v+'"><b>'+t+'</b></div>'; };
+  return '<label class="l">نوع الحجز <small style="font-weight:500;color:#8a7a5c">(اختياري)</small></label><div class="opts">'+o('n','🏥 حجز عيادة عادي')+o('i','💳 شركة تأمين طبي')+'</div>'+
+    (PICK.insT==='i'? '<select id="fIns" style="width:100%;margin-top:6px"><option value="">اختار شركة التأمين</option>'+q.L.map(function(n){ return '<option'+(n===PICK.ins?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select>' : ''); }
 function personsHtml(){
   if(!phKnown()) return '';
   var h=PICK.people.map(function(p,i){ return personBlock(i); }).join('');
@@ -989,6 +994,7 @@ function draw(){
     h+='<label class="l">رقم موبايلك <small style="font-weight:500;color:#8a7a5c">(رقمك إنت، حتى لو الحجز لحد تاني)</small></label><input id="fP" autocomplete="off" name="bk_x" inputmode="tel" style="direction:ltr;text-align:right" placeholder="01xxxxxxxxx">'+
        '<div id="fHH">'+phStatusHtml()+'</div>'+
        '<div id="fPerson">'+personsHtml()+'</div>'+
+       insAskHtml()+
        '<label class="l">ملاحظة (اختياري)</label><input id="fO">'+
        '<div class="err" id="fE"></div><button class="btn" id="fGo">ابعت طلب الحجز</button>'+
        '<p class="meta" style="margin-top:8px;text-align:center">الحجز بيتأكد لما العيادة ترد — تابع حالته من فوق برقم تليفونك.</p>'+
@@ -1011,6 +1017,8 @@ function draw(){
     PICK._go='#pb'+o.i; draw(); if(momKid(o.v)){ SX={pi:o.i}; sxOpen('mom'); } }; });
   Q('[data-fach]',function(e){ e.onclick=function(){ SX={pi:+e.getAttribute('data-fach'), fa:PICK.fatherName}; sxOpen('fa'); }; });
   Q('[data-sv]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-sv')); PICK.people[o.i].svc=o.v; draw(); }; });
+  Q('[data-it]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-it'); PICK.insT=(PICK.insT===v?'':v); if(PICK.insT!=='i') PICK.ins=''; draw(); }; });
+  if($('fIns')) $('fIns').onchange=function(){ PICK.ins=this.value; };
   Q('[data-opk]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-opk'); PICK.ownerPick=v; PICK.ownerName=(v==='-'?'':v); draw(); }; });
   Q('[data-mem]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-mem')), p=PICK.people[o.i]; p.mem=o.v; p.rel=''; PICK._go='#pb'+o.i; draw(); }; });
   Q('[data-fxe]',function(e){ e.onclick=function(){ var p=PICK.people[+e.getAttribute('data-fxe')]; if(p){ p.fixEd=1; draw(); } }; });
@@ -1101,7 +1109,7 @@ function send(){
   PICK.revOk=0; PICK.savedOk=0;
   b.disabled=true; b.textContent='⏳ بنبعت طلبك…'; e.textContent='';
   var rid=PICK.rid || (PICK.rid=(Date.now().toString(36)+Math.random().toString(36).slice(2,9)).replace(/[^a-z0-9]/g,''));
-  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,people:C.list.map(function(x,ix){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; if(!ix && PICK.ext && PICK.ext.length) y.ext=PICK.ext; return y; }),osex:PICK.osex||''};
+  var payload={a:'obook',dr:PICK.dr,date:PICK.date,phone:ph,note:$('fO').value,rid:rid,ins:(PICK.insT==='i'?(PICK.ins||''):''),people:C.list.map(function(x,ix){ var y={}; for(var k in x) y[k]=x[k]; if(gTog && C.list.length>1) y.grp='g'+rid; if(!ix && PICK.ext && PICK.ext.length) y.ext=PICK.ext; return y; }),osex:PICK.osex||''};
   var tries=0;
   (function go(){
     call(payload,function(d){
@@ -1195,8 +1203,13 @@ function trCard(x){
   var st=x.st, c= st==='اتأكد'?'p-ok':(st==='اترفض'||st==='اتلغى')?'p-no':'p-new';
   var lbl= st==='جديد'? (x.seen?'⏳ طلبك وصل ومستني التأكيد':'بيوصل للعيادة…') : st;
   var head='<div class="tr"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="meta">'+esc(x.drn||'')+(x.svc?' - '+esc(x.svc):'')+' - '+dl(x.date)+'</div>'+
-    (x.pid?'<div class="meta">📁 رقم ملفك الطبي: <b>'+esc(x.pid)+'</b></div>':'')+
+    ((x.pid && !(INFO&&INFO.obonly))?'<div class="meta">📁 رقم ملفك الطبي: <b>'+esc(x.pid)+'</b></div>':'')+
     (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+'</div><span class="pill '+c+'">'+esc(lbl)+'</span></div>';
+  if(INFO && INFO.obonly){   /* «أونلاين بس»: الدور بيمشي من سيستم المركز — حالة الحجز ومعاد الدكتور بس */
+    if(st==='اتأكد'){ var g=dg(x.sex), sc=x.live? tstart(x.live.sched) : '';
+      head+= (x.live && x.live.sorry)? '<div class="note" style="margin:0 0 10px">❌ '+g.dr+' '+g.etzr+' النهاردة.</div>'
+        : (sc? '<div class="note" style="margin:0 0 10px">🕒 '+(x.sex==='m'?'معاد الدكتور':'معاد الدكتورة')+' الساعة '+esc(sc)+'</div>' : ''); }
+    return head; }
   if(st==='اتأكد' && x.live) head+=liveBox(x.live, x.num, x.sex);
   if(st==='اتأكد' && x.live && x.live.room) head+=roomBlock(x);
   return head;
