@@ -858,7 +858,7 @@ function sxDraw(){
       '<div class="rvr"><span>اليوم</span><b>'+esc(dl(PICK.date))+'</b></div>'+
       (function(){ var dd=((V.D.days||[]).filter(function(x){ return x.d===PICK.date; })[0]||{}), tt=dd.t||(PICK.date===(INFO.t||'')?V.D.todayT:''); return tt? '<div class="rvr"><span>ميعاد الدكتور</span><b>'+esc(tl(tt)||('الساعة '+hm(tt)))+'</b></div>' : ''; })()+
       '<div class="rvr"><span>رقم التليفون</span><b dir="ltr">'+esc(V.ph)+'</b></div>'+
-      ((PICK.wasNew && (PICK.ownerName||PICK.ownerNoName))? rvLine('o','صاحب الرقم (حضرتك)', PICK.ownerName||'بدون اسم - دوس ✏️ لو حابب تكتبه') : '')+
+      ((PICK.wasNew && PICK.ownerName)? rvLine('o','صاحب الرقم (حضرتك)', PICK.ownerName) : '')+
       (PICK.ext||[]).map(function(x,j){ return rvLine('x'+j, extLbl(x.rel)||'من الأسرة', x.name); }).join('')+
       V.list.map(function(x,i){ var p=PICK.people[i]||{}; return rvLine(p.fix?'p'+i:'g'+i, (V.list.length>1?'الشخص '+(i+1):'اللي هيكشف')+(relShow(x)?' - '+relShow(x):''), x.name, x.svc); }).join('')+
       (V.list.length>1?'<div class="rvr"><span>الدخول</span><b>'+(V.tog?'مع بعض في نفس الدور':'كل واحد بدوره')+'</b></div>':'')+
@@ -916,10 +916,10 @@ function sxDraw(){
     var T=nTok(SX.k);
     if(SX.step==='k5'){ if(T.length!==5){ $('sxE').textContent='اكتب الاسم خماسي (٥ أسماء)'; return; }
       SX.pat=T.slice(0,4).join(' '); var fa=T.slice(1).join(' ');
-      if(SX.rel==='son'||SX.rel==='daughter'){ if(SX.g==='m'){ SX.owner=fa; return wizFinish(); } SX.ext=[{name:fa, rel:'husband'}]; return sxOpen('pm'); }
-      SX.ext=[{name:fa, rel:'father'}]; SX.base=T.slice(1,4).join(' '); return sxOpen('fn'); }
+      if(SX.rel==='son'||SX.rel==='daughter'){ if(SX.g==='m'){ SX.owner=fa; return wizFinish(); } SX.ext=[{name:fa, rel:'husband'}]; SX.owner=''; return wizFinish(); }
+      SX.ext=[{name:fa, rel:'father'}]; SX.owner=''; return wizFinish(); }
     if(SX.step==='k4'){ if(T.length!==4){ $('sxE').textContent='اكتب الاسم رباعي (٤ أسماء)'; return; }
-      SX.pat=T.join(' '); if(SX.rel==='father'){ SX.base=T.slice(0,3).join(' '); return sxOpen('fn'); } return sxOpen('pm'); }
+      SX.pat=T.join(' '); SX.owner=''; return wizFinish(); }
     if(SX.step==='fn'){ var f=nTok(SX.fn)[0]||''; if(!f){ $('sxE').textContent='اكتب اسمك الأول'; return; } SX.owner=f+' '+SX.base; return wizFinish(); }
     if(SX.step==='pm'){ var o=trimS(SX.owner); if(!name4okOnline(o)){ $('sxE').textContent='الاسم لازم يكون رباعي (٤ أسماء)'; return; } SX.owner=o; return wizFinish(); } });
   B('sxWno',function(){ SX.owner=''; wizFinish(); });
