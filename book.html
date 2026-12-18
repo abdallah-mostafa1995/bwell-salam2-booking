@@ -309,6 +309,12 @@ function nTok(s){ return String(s||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,
 /* الاسم التلقائي: الابن/البنت = اسمه + أول ٣ من اسم صاحب الرقم · الأخ/الأخت = اسمه + اسم صاحب الرقم من غير أوله · الأب = اسم صاحب الرقم من غير أوله + آخر اسم */
 var REL_AUTO={son:1,daughter:1,brother:1,sister:1,father:1};
 function momKid(rel){ return PICK.osex==='f' && (rel==='son'||rel==='daughter'); }
+/* صاحبة الرقم ست وجوزها متسجّل على الرقم: هو والد الأولاد — من غير ما نسألها «مامته؟» ولا اسم الأب تاني */
+function famFather(){ if(PICK.osex!=='f' || name4okOnline(PICK.fatherName)) return PICK.fatherName||'';
+  var L=PICK.phh||[]; for(var i=0;i<L.length;i++){ var m=L[i]; if(m && m.rc==='husband' && name4okOnline(m.name)){ PICK.fatherName=trimS(m.name); break; } }
+  return PICK.fatherName||''; }
+/* اسم صلة القرابة من ناحية صاحب الرقم: جوز صاحبة الرقم «زوجك»، ومرات صاحب الرقم «زوجتك» */
+function memRelLbl(m){ if(m && m.rc==='husband' && PICK.osex==='f') return 'زوجك'; if(m && m.rc==='wife' && PICK.osex==='m') return 'زوجتك'; return (m&&m.rel)||''; }
 function autoName(rel,owner,fn){ var T=nTok(momKid(rel)? PICK.fatherName : owner), f=String(fn||'').replace(/\s+/g,''); if(T.length<4||!f) return '';
   if(rel==='son'||rel==='daughter') return f+' '+T.slice(0,3).join(' ');
   if(rel==='brother'||rel==='sister') return f+' '+T.slice(1).join(' ');
@@ -629,6 +635,7 @@ function botNew(){
 function botNewName(rel){
   var back=botBack(function(){ botNew(); });
   if(rel && REL_AUTO[rel]){
+    if(momKid(rel)) famFather();
     if(momKid(rel) && !name4okOnline(PICK.fatherName)){
       botSay('محتاجين اسم والد الطفل رباعي (بيتكتب مرة واحدة بس)');
       return botInput('اسم الأب رباعي','text',function(v){ if(!name4okOnline(v)){ botSay('اكتبي اسم الأب رباعي (٤ أسماء)'); return false; } botSay(esc(v),1); PICK.fatherName=trimS(v); $('botIn').innerHTML=''; botNewName(rel); },botOpt({n4:1},back)); }
@@ -687,7 +694,7 @@ function relCode(lbl){ lbl=String(lbl||'').replace(/[()]/g,'').trim(); for(var i
 function relShow(x){ if(!x || !x.rel || x.rel==='self') return ''; if(x.rel==='other'){ var n=String(x.relNote||''); return (n && n!=='مسجّل على الرقم' && n!=='قريب')? n : ''; } return relW(x.rel); }
 function relW(c){ for(var i=0;i<REL_ONLINE.length;i++) if(REL_ONLINE[i][0]===c) return REL_ONLINE[i][1]; return ''; }
 /* الاسم الزيادة اللي جه من اسم الابن الخماسي بيظهر «الأب» بس (من غير «زوج») عشان منحرجش حد */
-function extLbl(c){ return (c==='husband'||c==='father')? 'الأب' : relW(c); }
+function extLbl(c){ return c==='husband'? (PICK.osex==='m'?'زوج':'زوجك') : c==='wife'? (PICK.osex==='m'?'زوجتك':'زوجة') : c==='father'? 'الأب' : relW(c); }
 function firstReg(){ return !!(INFO && INFO.firstreg); }
 function maxFour(el){ var v=el.value.replace(/\s+/g,' ').replace(/^\s+/,''), w=v.replace(/\s+$/,'').split(' ').filter(Boolean);
   if(w.length>4) v=w.slice(0,4).join(' ');
@@ -744,7 +751,7 @@ function personBlock(i){
     var firstFam=PICK.people.findIndex? PICK.people.findIndex(function(x){ return x.who==='fam'; }) : i;
     var meIx=-1; PICK.people.forEach(function(x,j){ if(x.who==='me' && meIx<0) meIx=j; });
     var others=(PICK.phh||[]).filter(function(m){ return m.name!==ownerName(); });
-    if(reg && others.length){ h+='<label class="l">'+F('المسجّلين على رقمك - دوس على اللي هيكشف','المسجّلين على رقمك - دوسي على اللي هيكشف')+'</label><div class="chips">'+others.map(function(m){ return '<button type="button" class="chip'+(p.mem===m.name?' on':'')+'" data-mem="'+i+'|'+esc(m.name)+'">'+esc(m.name)+(m.rel?' <small class="crel">('+esc(m.rel)+')</small>':'')+'</button>'; }).join('')+
+    if(reg && others.length){ h+='<label class="l">'+F('المسجّلين على رقمك - دوس على اللي هيكشف','المسجّلين على رقمك - دوسي على اللي هيكشف')+'</label><div class="chips">'+others.map(function(m){ return '<button type="button" class="chip'+(p.mem===m.name?' on':'')+'" data-mem="'+i+'|'+esc(m.name)+'">'+esc(m.name)+(memRelLbl(m)?' <small class="crel">('+esc(memRelLbl(m))+')</small>':'')+'</button>'; }).join('')+
       '<button type="button" class="chip'+(p.mem==='-'?' on':'')+'" data-mem="'+i+'|-">➕ حد جديد</button></div>'; }
     if(reg && others.length && p.mem!=='-'){ if(p.mem) h+=svcHtml(i,p); return h+'</div>'; }
     /* اسم صاحب الرقم لازم يكون رباعي عشان الاسم يتكمّل لوحده — لو مش معروف أو مسجّل أقل من ٤ أسماء نطلبه هنا (مرة واحدة) */
@@ -957,7 +964,7 @@ function personsHtml(){
 }
 function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhPhone===ph) return;
   call({a:'obhh',phone:ph},function(d){ if(curPhone()!==ph) return; PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.ownerName=''; PICK.ownerPick=''; PICK.ownerConf=0; PICK.fatherName=''; PICK.ext=[]; PICK.ownerNoName=0; PICK.wasNew=0; PICK.savedOk=0;
-    PICK.osex=(d&&(d.osex==='m'||d.osex==='f'))? d.osex : ''; PICK.people=[newPerson()]; draw();
+    PICK.osex=(d&&(d.osex==='m'||d.osex==='f'))? d.osex : ''; famFather(); PICK.people=[newPerson()]; draw();
     if(!PICK.osex && !SIMPLE()){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
 function draw(){
   var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>'+
@@ -1017,7 +1024,8 @@ function draw(){
   Q('[data-sn]',function(e){ e.oninput=function(){ maxFour(e); PICK.people[+e.getAttribute('data-sn')].name=e.value; }; });
   Q('[data-rr]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-rr')), p=PICK.people[o.i]; if(p.rel!==o.v){ p.fn=''; p.name=''; } p.rel=o.v; p.relErr=0;
     if(o.v==='husband' && PICK.fatherName && !p.name) p.name=PICK.fatherName;
-    PICK._go='#pb'+o.i; draw(); if(momKid(o.v)){ SX={pi:o.i}; sxOpen('mom'); } }; });
+    if(momKid(o.v)) famFather();
+    PICK._go='#pb'+o.i; draw(); if(momKid(o.v) && !name4okOnline(PICK.fatherName)){ SX={pi:o.i}; sxOpen('mom'); } }; });
   Q('[data-fach]',function(e){ e.onclick=function(){ SX={pi:+e.getAttribute('data-fach'), fa:PICK.fatherName}; sxOpen('fa'); }; });
   Q('[data-sv]',function(e){ e.onclick=function(){ var o=ix(e.getAttribute('data-sv')); PICK.people[o.i].svc=o.v; draw(); }; });
   Q('[data-it]',function(e){ e.onclick=function(){ var v=e.getAttribute('data-it'); PICK.insT=(PICK.insT===v?'':v); if(PICK.insT!=='i') PICK.ins=''; draw(); }; });
@@ -1084,6 +1092,7 @@ function collect(){
       if(!name4okOnline(ow)) return {sel:'[data-own]', msg:'اكتب اسمك إنت (صاحب الرقم) رباعي الأول'};
       if(!p.rel) return {sel:b+'[data-rr]', msg:'اختار صلة القرابة'+who};
       var nm='', rn='';
+      if(momKid(p.rel)) famFather();
       if(momKid(p.rel) && !name4okOnline(PICK.fatherName)){ SX={pi:i}; sxOpen('mom'); return {sel:b+'[data-rr]', msg:'محتاجين اسم والد الطفل'+who}; }
       if(REL_AUTO[p.rel]){ nm=autoName(p.rel,ow,p.fn); if(!nm) return {sel:b+'[data-fn]', msg:'اكتب '+fnLabel(p.rel)+who}; }
       else { nm=trimS(p.name); if(!name4okOnline(nm)) return {sel:b+'[data-nm]', msg:'الاسم لازم يكون رباعي (٤ أسماء)'+who}; }
