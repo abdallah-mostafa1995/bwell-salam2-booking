@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3CD33">
+<title>لينك الدكتور</title>
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="doctor.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:Ar;src:url(ar-r.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Ar;src:url(ar-b.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--bg:#E4DFD2;--card:#fff;--ink:#2b2b2b;--muted:#7a7262;--line:#D8D1C0;--pri:#E6B800;--yel:#F3CD33;--soft:#F3EFE6;--ok:#2E9E6A;--okbg:#E4F3EB;--warn:#A86A0B;--warnbg:#FBEFD6;--bad:#C0392B;--badbg:#F8E1DE}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:Ar,'Segoe UI',Tahoma,Arial,sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}
+header{background:linear-gradient(135deg,#E6B800,var(--yel));padding:calc(12px + env(safe-area-inset-top)) 14px 14px;box-shadow:0 6px 18px -8px rgba(230,184,0,.6);position:sticky;top:0;z-index:20}
+header .t{display:flex;align-items:center;gap:10px}
+header img{width:40px;height:40px;border-radius:11px;background:#fff;padding:3px}
+header h1{font-size:17px;line-height:1.3}header small{display:block;font-size:12.5px;color:#5a4a0e}
+.st{margin-top:8px;border-radius:12px;padding:7px 10px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.st.off{background:#fff4d6;color:#7a5600}.st.on{background:var(--okbg);color:var(--ok)}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 3px 14px rgba(31,51,64,.06)}
+.card h2{font-size:16px;margin-bottom:8px}
+.btn{border:0;border-radius:999px;padding:11px 18px;font-weight:700;background:var(--yel);color:#3b2f00;cursor:pointer;box-shadow:0 3px 0 #c9a400}
+.btn.out{background:#fff;border:1.5px solid var(--line);box-shadow:none;color:var(--ink)}
+.btn.wide{width:100%;display:block;text-align:center;text-decoration:none}
+.btn:disabled{opacity:.55}
+.fld{margin-bottom:10px}.fld label{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.fld input,.fld select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.ltr{direction:ltr;text-align:left}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.num{background:var(--soft);border-radius:14px;padding:8px 4px;text-align:center}
+.num b{display:block;font-size:20px;line-height:1.2}.num span{font-size:11.5px;color:var(--muted)}
+.svc{display:flex;flex-wrap:wrap;gap:6px}.svc span{background:var(--soft);border-radius:999px;padding:4px 10px;font-size:13px}.svc b{margin-inline-start:4px}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.q{min-width:34px;height:34px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700}
+.row .n{flex:1;min-width:0}.row .n small{display:block;color:var(--muted);font-size:12.5px}
+.tag{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.tag.wait{background:#EEE9DD;color:#6b5f45}.tag.here{background:var(--warnbg);color:var(--warn)}.tag.in{background:#E2EEF8;color:#1F6FA8}
+.tag.done{background:var(--okbg);color:var(--ok)}.tag.no{background:var(--badbg);color:var(--bad)}.tag.ob{background:#F1E6FA;color:#7B3FA8}.tag.obn{background:#fff;border:1px dashed #b99;color:#a04}
+.rev{font-size:22px;font-weight:700}
+.meta{color:var(--muted);font-size:12.5px}
+.note{background:var(--warnbg);color:#6b4a06;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+.toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:10px 16px;border-radius:14px;z-index:99;font-size:14px;max-width:90vw}
+.toast.e{background:var(--bad)}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid rgba(0,0,0,.15);border-top-color:#7a5600;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><div class="t"><img src="icon-192.png" alt=""><div style="flex:1;min-width:0"><h1 id="hName">لينك الدكتور</h1><small id="hWho"></small></div>
+<button class="btn out hide" id="outB" style="padding:6px 12px;font-size:13px">خروج</button></div>
+<div class="st off" id="st"><span class="spin"></span> بيتأكد من العيادة…</div></header>
+<div class="wrap">
+  <div id="go" class="card hide"><h2>🏥 جهاز الاستقبال شغال</h2><p class="meta" style="margin-bottom:10px">هيفتحلك السيستم كامل زي ما بتشتغل في العيادة…</p>
+    <a class="btn wide" id="goA" href="#">افتح السيستم كامل</a><button class="btn out wide" id="stayB" style="margin-top:8px">لا، وريني الملخص بس</button></div>
+  <div id="login" class="card hide"><h2>🔑 الدخول</h2>
+    <p class="meta" style="margin-bottom:10px">بنفس اليوزر والباسورد بتوعك في البرنامج.</p>
+    <div class="fld" id="whoF"><label>مين؟</label><select id="who"></select></div>
+    <div class="fld"><label>كلمة السر</label><input id="pw" type="password" class="ltr" autocomplete="current-password"></div>
+    <button class="btn wide" id="lgB">دخول</button>
+    <p class="meta" id="lgNote" style="margin-top:8px"></p></div>
+  <div id="main" class="hide">
+    <div class="tabs"><button data-d="0" class="on">النهارده</button><button data-d="1">بكره</button></div>
+    <div id="body"></div>
+    <p class="meta" style="text-align:center" id="lu"></p>
+    <button class="btn out wide" id="rfB" style="margin-top:8px">🔄 تحديث</button>
+  </div>
+</div>
+<script>
+(function(){
+var S_DEFAULT='AKfycbyqgDqa0Tdst4q799z5PlBEiW480EIc_0LUOZxdqRvKyeZfH2enWQIdv2FaArH5ZKmilg';
+var qs=location.search.match(/[?&]s=([A-Za-z0-9_-]{20,})/), S=qs?qs[1]:(S_DEFAULT||localStorage.getItem('drs')||'');
+if(qs) try{ localStorage.setItem('drs',S); }catch(e){}
+var EXEC=S? 'https://script.google.com/macros/s/'+S+'/exec' : '';
+var STAY=/[?&]stay=1/.test(location.search);
+var $=function(id){ return document.getElementById(id); };
+var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+var TOK=localStorage.getItem('drt')||'', TD=localStorage.getItem('drd')||'', H=null, SUM=null, DI=0;
+function toast(m,e){ var t=document.createElement('div'); t.className='toast'+(e?' e':''); t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
+function hm(s){ var m=String(s||'').match(/(\d{1,2}):(\d{2})/); if(!m) return s||''; var h=+m[1]; return (h%12||12)+':'+m[2]+(h<12?' ص':' م'); }
+function dl(ds){ if(!ds) return ''; var d=new Date(ds+'T12:00:00'); return DAYS[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1); }
+function money(n){ return (+n||0).toLocaleString('en-US')+' ج'; }
+function lastTxt(s){ if(!s) return 'لسه مفيش مزامنة من العيادة'; var m=String(s).match(/^(\d{4}-\d\d-\d\d)[ T](\d{1,2}:\d\d)/); return 'آخر تحديث من العيادة: '+(m? dl(m[1])+' — '+hm(m[2]) : s); }
+function call(o,cb){
+  if(!EXEC){ cb({ok:0,e:'link'}); return; }
+  var done=false, t=setTimeout(function(){ if(!done){ done=true; cb({ok:0,e:'net'}); } },40000);
+  fetch(EXEC,{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'text/plain;charset=utf-8'}})
+    .then(function(r){ return r.json(); }).then(function(d){ if(done) return; done=true; clearTimeout(t); cb(d||{ok:0,e:'net'}); })
+    .catch(function(){ if(done) return; done=true; clearTimeout(t); cb({ok:0,e:'net'}); });
+}
+function st(on,txt){ var e=$('st'); e.className='st '+(on?'on':'off'); e.innerHTML=txt; }
+function show(id){ ['go','login','main'].forEach(function(x){ $(x).classList.toggle('hide',x!==id); }); $('outB').classList.toggle('hide',!TOK||id==='login'); }
+/* جهاز الاستقبال شغال؟ نجرّب اللينك بتاعه فعلًا قبل ما نحوّل */
+function reach(url,cb){ var done=false, t=setTimeout(function(){ if(!done){ done=true; cb(false); } },6000);
+  try{ fetch(url.replace(/\/?$/,'/')+'api/net?x='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){ if(!done){ done=true; clearTimeout(t); cb(true); } },function(){ if(!done){ done=true; clearTimeout(t); cb(false); } }); }catch(e){ done=true; clearTimeout(t); cb(false); } }
+function home(){
+  if(!EXEC){ st(0,'⚠️ الرابط ناقص — اطلب اللينك من العيادة تاني'); show(''); return; }
+  call({a:'drhome'},function(d){
+    if(!d||!d.ok){ st(0,'⚠️ مش قادر أوصل للشيت — اتأكد من النت'); if(TOK) loadSum(); else show('login'); return; }
+    H=d; $('hName').textContent=d.name||'لينك الدكتور';
+    var rem=String(d.remote||'');
+    if(+d.pc && rem){ st(1,'🟢 جهاز الاستقبال شغال');
+      reach(rem,function(ok){
+        if(ok){ $('goA').href=rem; show('go'); if(!STAY && !sessionStorage.getItem('drstay')) setTimeout(function(){ if(!sessionStorage.getItem('drstay')) location.href=rem; },1500); }
+        else { st(0,'🟡 جهاز الاستقبال شغال بس اللينك بتاعه مش بيرد دلوقتي — ده الملخص من الشيت'); afterHome(); } });
+      return; }
+    st(0, +d.pc? '🟢 جهاز الاستقبال شغال — ده الملخص من الشيت' : '⚪ جهاز الاستقبال مقفول — ده الملخص من آخر مزامنة');
+    afterHome();
+  });
+}
+function afterHome(){ if(TOK) loadSum(); else loginForm(); }
+function loginForm(){
+  var D=(H&&H.docs)||[], sel=$('who');
+  if(H && +H.center){ sel.innerHTML='<option value="">— اختار —</option>'+D.map(function(d){ return '<option value="'+esc(d.id)+'">'+esc(d.name)+(d.spec?' — '+esc(d.spec):'')+'</option>'; }).join('')+'<option value="m">المدير</option>';
+    if(TD) sel.value=TD==='m'?'m':TD; $('whoF').classList.remove('hide'); }
+  else { sel.innerHTML='<option value="m">الدكتور</option>'; $('whoF').classList.add('hide'); }
+  $('lgNote').textContent='لو أول مرة: ادخل مرة على البرنامج في العيادة بالباسورد بتاعك وهو متصل بالنت، وبعدها الباسورد ده هيشتغل هنا.';
+  show('login');
+}
+$('lgB').onclick=function(){
+  var w=$('who').value, pw=$('pw').value, b=this; if(!w){ toast('اختار مين',1); return; } if(!pw){ toast('اكتب كلمة السر',1); return; }
+  b.disabled=true;
+  call({a:'login',d:(w==='m'?'':w),pw:pw},function(d){ b.disabled=false;
+    if(d&&d.ok&&d.t){ TOK=d.t; TD=w; try{ localStorage.setItem('drt',TOK); localStorage.setItem('drd',w); }catch(e){} $('pw').value=''; loadSum(); return; }
+    toast({bad:'كلمة السر غلط',locked:'محاولات كتير — استنى ربع ساعة',nopw:'لسه الباسورد ما وصلش للشيت — ادخل مرة على البرنامج في العيادة',net:'مفيش نت'}[d&&d.e]||'ما دخلش',1); });
+};
+$('outB').onclick=function(){ call({a:'logout',t:TOK},function(){}); TOK=''; try{ localStorage.removeItem('drt'); }catch(e){} loginForm(); };
+$('stayB').onclick=function(){ try{ sessionStorage.setItem('drstay','1'); }catch(e){} afterHome(); };
+$('rfB').onclick=function(){ loadSum(); };
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ b.onclick=function(){ DI=+b.getAttribute('data-d'); Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){ x.classList.toggle('on',x===b); }); draw(); }; });
+function loadSum(){
+  $('rfB').disabled=true;
+  call({a:'drsum',t:TOK},function(d){ $('rfB').disabled=false;
+    if(d&&d.e==='auth'){ TOK=''; try{ localStorage.removeItem('drt'); }catch(e){} loginForm(); return; }
+    if(!d||!d.ok){ toast('ما قدرتش أجيب الملخص — جرّب تاني',1); if(!SUM) show('login'); return; }
+    SUM=d; $('hWho').textContent=d.who? ('👤 '+d.who) : ''; show('main'); draw(); });
+}
+var STN={wait:['حاجز','wait'],here:['حضر','here'],'in':['جوه','in'],done:['خرج','done'],no:['ما حضرش','no'],pp:['اتأجل','wait'],miss:['فاته دوره','no'],pay:['بيدفع','here']};
+function draw(){
+  var D=SUM.days[DI]; if(!D){ $('body').innerHTML=''; return; }
+  var c=D.c, att=(c.here||0)+(c['in']||0)+(c.done||0);
+  var h='<div class="card"><h2>'+(DI?'بكره':'النهارده')+' — '+esc(dl(D.date))+'</h2>'+(D.closed?'<div class="note">اليوم ده اتقفل من العيادة.</div>':'')+
+    '<div class="nums"><div class="num"><b>'+c.all+'</b><span>الحجوزات</span></div><div class="num"><b>'+att+'</b><span>حضروا</span></div>'+
+    '<div class="num"><b>'+((c['in']||0)+(c.done||0))+'</b><span>دخلوا</span></div><div class="num"><b>'+(c.wait||0)+'</b><span>لسه حاجزين</span></div></div></div>';
+  if(!DI) h+='<div class="card"><h2>💰 إيراد اليوم</h2><div class="rev">'+money(D.rev)+'</div><p class="meta">من اللي حضروا — حسب آخر مزامنة.</p></div>';
+  h+='<div class="card"><h2>🧾 الخدمات</h2>'+(D.svc.length?'<div class="svc">'+D.svc.map(function(s){ return '<span>'+esc(s.n)+'<b>'+s.c+'</b></span>'; }).join('')+'</div>':'<p class="meta">مفيش حجوزات.</p>')+'</div>';
+  h+='<div class="card"><h2>📋 الحاجزين بترتيب الدور</h2>'+(D.list.length? D.list.map(function(x){
+      var t=x.st==='ob'? (x.conf?['أونلاين — متأكد','ob']:['أونلاين — مستني تأكيد','obn']) : (STN[x.st]||['','']);
+      var tm=x.out? 'خرج '+hm(x.out) : x.en? 'دخل '+hm(x.en) : x.ck? 'حضر '+hm(x.ck) : '';
+      return '<div class="row"><div class="q">'+(x.q||'—')+'</div><div class="n"><b>'+esc(x.name)+'</b><small>'+esc(x.svc)+(x.dr?' · '+esc(x.dr):'')+(tm?' · '+esc(tm):'')+'</small></div>'+(t[0]?'<span class="tag '+t[1]+'">'+t[0]+'</span>':'')+'</div>'; }).join('') : '<p class="meta">مفيش حد حاجز.</p>')+'</div>';
+  $('body').innerHTML=h; $('lu').textContent=lastTxt(SUM.last);
+}
+home();
+setInterval(function(){ if(TOK && !document.hidden && $('main') && !$('main').classList.contains('hide')) loadSum(); },120000);
+})();
+</script>
+</body>
+</html>

@@ -99,6 +99,9 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .btn.btn:disabled{opacity:.55;transform:none}
 .altlink{background:none;border:0;color:#8a6d1c;font-size:13px;text-decoration:underline;padding:8px 0 0;font-family:inherit;cursor:pointer}
 .rqp{border-top:1px dashed #e6dcc4;padding-top:8px;margin-top:8px}.rqp:first-of-type{border-top:0}.rqed{display:grid;gap:6px;margin-top:8px}
+.srch{margin-top:8px;padding:9px 12px;border-radius:12px;background:#F4F1E8;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.srch.ok{background:#E9F7EF;color:#1d6b43}.srch.bad{background:#FFF1E6;color:#8a4b00}
+.spin{width:16px;height:16px;border:3px solid #d9cfb4;border-top-color:#2B2B2B;border-radius:50%;display:inline-block;animation:spn .8s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -140,6 +143,12 @@ var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'], WK=[6,0,1,2,3,4,5];
 var TOK=localStorage.getItem('deskt')||'', ST=null, V='req', DAY='', SEEN={}, FIRST=true, BUSY=0;
 var REL=[['self','صاحب الرقم'],['son','ابن'],['daughter','ابنة'],['husband','زوج'],['wife','زوجة'],['father','أب'],['mother','أم'],['brother','أخ'],['sister','أخت']];
+/* صلة فرد مسجّل على الرقم زي ما هي محفوظة (الكود أو الكلمة) */
+function hhRel(m){ var w=String(m.rel||'').trim(), c=String(m.rc||'');
+  if(c && c!=='self' && c!=='other' && REL.some(function(r){ return r[0]===c; })) return {rel:c,note:''};
+  var map={'ابن':'son','ابنة':'daughter','بنت':'daughter','زوج':'husband','الأب':'father','أب':'father','زوجة':'wife','أم':'mother','الأم':'mother','أخ':'brother','أخت':'sister'};
+  if(map[w]) return {rel:map[w],note:''};
+  return {rel:'other', note:(w && !/^قريب( آخر)?$/.test(w))? w : ''}; }
 var ERR={holiday:'النهارده أجازة - بدء اليوم من جهاز الاستقبال بس',oldopen:'فيه يوم قديم لسه مفتوح على جهاز الاستقبال',late:'عدّت ساعة على قفل اليوم - مينفعش يرجع',closed:'اليوم اتقفل من البرنامج — اختاري يوم من الأيام الجاية',susp:'السيستم متوقف مؤقتًا — تواصل مع الدعم الفني (EasyLife Tec) 01112320647',pc:'جهاز الاستقبال اتصل — كمّلي من البرنامج',busy:'مشغول — جرّبي تاني',done:'الطلب ده اتردّ عليه قبل كده',dup:'الشخص ده حاجز بالفعل عند نفس الدكتور في نفس اليوم',
   name:'اكتبي الاسم',phone:'رقم التليفون لازم ١١ رقم ويبدأ بـ 01',dr:'اختاري الدكتور',date:'اليوم ده مش متاح للدكتور',svc:'اختاري الخدمة',auth:'لازم تدخلي تاني',net:'مفيش نت — جرّبي تاني'};
 function toast(m,e){ var t=document.createElement('div'); t.className='toast'+(e?' e':''); t.textContent=m; document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
@@ -241,10 +250,9 @@ function nbRows(){
   var d=docOf(NB.dr), sv=(d&&d.svc&&d.svc.length)? d.svc.map(function(s){ return s.n; }) : ['كشف'];
   return NB.p.map(function(p,i){
     return '<div class="nbp"><div class="row"><b class="grow">الشخص '+(i+1)+'</b>'+(i?'<button type="button" class="btn sm bad" data-prm="'+i+'">✕</button>':'')+'</div>'+
-      '<input class="n4" data-pn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name)+'">'+
-      '<div class="row" style="gap:6px;margin-top:6px"><select data-pr="'+i+'" class="grow">'+REL.map(function(r){ return '<option value="'+r[0]+'"'+(p.rel===r[0]?' selected':'')+'>'+r[1]+'</option>'; }).join('')+'</select>'+
-      '<select data-ps="'+i+'" class="grow">'+sv.map(function(n){ return '<option'+(p.svc===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>'+
-      (p.rel==='other'?'<input data-prn="'+i+'" style="margin-top:6px" placeholder="صلة القرابة" value="'+esc(p.relNote||'')+'">':'')+'</div>';
+      '<input class="n4" data-pn="'+i+'" autocomplete="off" placeholder="الاسم رباعي" value="'+esc(p.name)+'"'+(p.hh?' readonly':'')+'>'+
+      (p.hh? '<div class="meta" style="margin-top:4px">✔ مسجّل على الرقم'+(p.own?' (صاحب الرقم)':'')+'</div>' : '')+
+      '<div class="row" style="gap:6px;margin-top:6px"><select data-ps="'+i+'" class="grow">'+sv.map(function(n){ return '<option'+(p.svc===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div></div>';   /* مفيش اختيار صلة قرابة في المكتب خالص — الفرد المسجّل بيتحجز بصلته المحفوظة، والجديد من غير صلة والاستقبال يحددها */
   }).join('');
 }
 function nbBind(){
@@ -259,7 +267,7 @@ function nbDraw(){ $('nP').innerHTML=nbRows(); nbBind(); }
 function nbSvc(){ var d=docOf(NB.dr); if(!d||!d.svc||!d.svc.length) return 'كشف'; return d.svc.some(function(s){ return s.n==='كشف'; })? 'كشف' : d.svc[0].n; }
 function drawNew(){
   var TD=todayDocs();
-  NB={ph:'',dr:'',date:'',hh:[],p:[{name:'',rel:'self',relNote:'',svc:'كشف'}]};
+  NB={ph:'',dr:'',date:'',hh:[],p:[{name:'',rel:'',relNote:'',svc:'كشف'}]};
   $('v-new').innerHTML='<div class="card"><h2>➕ حجز جديد</h2>'+
     '<div id="nPhW"><label class="l">رقم التليفون</label><input id="nPh" inputmode="tel" maxlength="11" dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx"></div>'+
     '<div id="nAlt"></div><div id="nHH"></div>'+
@@ -295,26 +303,35 @@ function drawNew(){
       if(v.length<14){ m.textContent=''; return; } if(!/^[23]\d{13}$/.test(v)){ m.innerHTML='<span style="color:#b33">الرقم القومي لازم يبدأ بـ ٢ أو ٣</span>'; return; }
       m.textContent='✔ '+((+v.charAt(12))%2?'ذكر':'أنثى')+' - مواليد '+(v.charAt(0)==='2'?'19':'20')+v.slice(1,3)+'/'+v.slice(3,5)+'/'+v.slice(5,7); }; };
   altDraw();
-  $('nAdd').onclick=function(){ NB.p.push({name:'',rel:'son',relNote:'',svc:nbSvc()}); nbDraw(); };
-  $('nPh').oninput=function(){ var v=this.value.replace(/\D/g,''); if(v!==this.value) this.value=v; $('nHH').innerHTML='';
-    if(/^01[0125]\d{8}$/.test(v)) call({a:'obhh',phone:v},function(d){ NB.hh=(d&&d.members)||[]; if(!NB.hh.length){ $('nHH').innerHTML='<div class="meta" style="margin-top:6px">رقم جديد — اكتبي اسم صاحب الرقم الأول.</div>'; return; }
-      $('nHH').innerHTML='<label class="l">المسجّلين على الرقم (دوسي على اللي هيكشف)</label><div class="chips">'+NB.hh.map(function(m,i){ return '<button type="button" data-hh="'+i+'">'+esc(m.name)+(m.own?' (صاحب الرقم)':'')+'</button>'; }).join('')+'</div>';
+  $('nAdd').onclick=function(){ NB.p.push({name:'',rel:'',relNote:'',svc:nbSvc()}); nbDraw(); };
+  $('nPh').oninput=function(){ var v=this.value.replace(/\D/g,''); if(v!==this.value) this.value=v; $('nHH').innerHTML=''; NB.hh=[];
+    NB.p=NB.p.filter(function(p){ return !p.hh; }); if(!NB.p.length) NB.p=[{name:'',rel:'',relNote:'',svc:nbSvc()}]; nbDraw();   /* الرقم اتغيّر: أفراد الرقم القديم يتشالوا */
+    if(v.length===11 && !/^01[0125]\d{8}$/.test(v)){ $('nHH').innerHTML='<div class="srch bad">⚠️ الرقم ده مش رقم موبايل مصري صح</div>'; return; }
+    if(/^01[0125]\d{8}$/.test(v)){ $('nHH').innerHTML='<div class="srch"><span class="spin"></span> جاري البحث على الرقم…</div>';
+      call({a:'obhh',phone:v},function(d){ if(($('nPh')||{}).value!==v) return;   /* اتكتب رقم تاني في النص */
+      if(!d || (d.ok===0 && d.e)){ $('nHH').innerHTML='<div class="srch bad">⚠️ البحث ما كملش (النت؟) — <button type="button" class="altlink" id="nHHr">دوّري تاني</button></div>'; if($('nHHr')) $('nHHr').onclick=function(){ $('nPh').oninput(); }; return; }
+      NB.hh=(d&&d.members)||[]; if(!NB.hh.length){ $('nHH').innerHTML='<div class="srch ok">✓ رقم جديد — مفيش حد مسجّل عليه. اكتبي الاسم تحت.</div>'; return; }
+      $('nHH').innerHTML='<div class="srch ok">✓ لقيت '+NB.hh.length+' على الرقم</div><label class="l">المسجّلين على الرقم (دوسي على اللي هيكشف)</label><div class="chips">'+NB.hh.map(function(m,i){ return '<button type="button" data-hh="'+i+'">'+esc(m.name)+(m.own?' (صاحب الرقم)':'')+'</button>'; }).join('')+'</div>';
       [].forEach.call(document.querySelectorAll('[data-hh]'),function(b){ b.onclick=function(){ var m=NB.hh[+b.getAttribute('data-hh')];
         if(NB.p.some(function(p){ return p.name===m.name; })) return;
         var empty=NB.p.filter(function(p){ return !p.name.trim(); })[0];
-        var rel=m.own?'self':'other', o={name:m.name,rel:rel,relNote:m.own?'':'من الأسرة',svc:nbSvc()};
-        if(empty){ empty.name=o.name; empty.rel=o.rel; empty.relNote=o.relNote; } else NB.p.push(o);
-        b.classList.add('on'); nbDraw(); }; }); }); };
+        var o={name:m.name,hh:1,own:m.own?1:0,rel:m.own?'self':hhRel(m).rel,relNote:m.own?'':hhRel(m).note,svc:nbSvc()};
+        if(empty){ for(var k in o) empty[k]=o[k]; } else NB.p.push(o);
+        b.classList.add('on'); nbDraw(); }; }); }); } };
   $('nGo').onclick=function(){
     var ph=$('nPh').value.replace(/\D/g,''), btn=this;
     if(NB.alt==='nid'){ ph=($('nNid')||{}).value||''; if(!/^[23]\d{13}$/.test(ph)){ toast('اكتبي الرقم القومي صح (١٤ رقم)',1); return; } NB.p=NB.p.slice(0,1); NB.p[0].rel='self'; }
     else if(NB.alt==='name'){ ph=NB.altNo||(NB.altNo='9'+String(Math.floor(1000000+Math.random()*8999999))); NB.p=NB.p.slice(0,1); NB.p[0].rel='self'; }
     else if(!/^01[0125]\d{8}$/.test(ph)){ toast(ERR.phone,1); return; }
     if(!NB.dr){ toast(ERR.dr,1); return; } if(!NB.date){ toast('اختاري اليوم',1); return; }
-    var own=(NB.hh.filter(function(m){ return m.own; })[0]||{}).name || (NB.p.filter(function(p){ return p.rel==='self'; })[0]||{}).name || '';
+    var own=(NB.hh.filter(function(m){ return m.own; })[0]||{}).name || '';
     var people=[], bad='';
     NB.p.forEach(function(p,i){ var nm=p.name.replace(/\s+/g,' ').trim(); if(nm.split(' ').length!==4){ bad='اسم الشخص '+(i+1)+' لازم يكون رباعي'; return; }
-      var o={name:nm, svc:p.svc}; if(p.rel!=='self'){ o.rel=p.rel; o.owner=own; if(p.rel==='other') o.relNote=p.relNote||'قريب'; } people.push(o); });
+      var o={name:nm, svc:p.svc}; if(p.rel==='self'){ }   /* صاحب الرقم المسجّل */
+      else if(p.hh){ o.rel=p.rel||'other'; o.owner=own; if(o.rel==='other') o.relNote=p.relNote||''; }   /* فرد مسجّل: بصلته المحفوظة */
+      else if(NB.alt){ }   /* رقم قومي / اسم بس: الشخص نفسه */
+      else { /* اسم جديد: من غير صلة — البرنامج يخليه صاحب الرقم لو الرقم جديد، أو فرد على الرقم لو فيه ناس، والاستقبال يعدّل الصلة لما ييجي */ }   /* اسم جديد: من غير صلة — الاستقبال يحددها */
+      people.push(o); });
     if(bad){ toast(bad,1); return; }
     btn.disabled=true;
     act({a:'deskbook',phone:ph,dr:NB.dr,date:NB.date,note:$('nNo').value,people:people,rid:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)},function(d){
