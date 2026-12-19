@@ -226,9 +226,11 @@ var ERR={off:'الحجز الأونلاين مقفول دلوقتي',name:'اك�
 /* «مواعيد دكاترة يوم …» + مين لسه ما أكدش حضوره + مين اعتذر */
 function wdNoteHtml(){ var w=INFO&&INFO.wd; if(!w||!w.d) return '';
   var nm=function(L){ return L.map(function(x){ return '<b>'+esc(x)+'</b>'; }).join(' و'); };
-  return '<div class="wdnote"><div class="wdh">🗓️ مواعيد دكاترة يوم '+esc(dl(w.d))+'</div>'+
-    ((w.pend&&w.pend.length)? '<div class="wdp">⏳ '+nm(w.pend)+' لسه ما أكدوش حضورهم النهارده - تابعنا</div>' : '')+
-    ((w.sorry&&w.sorry.length)? '<div class="wds">🙏 '+nm(w.sorry)+' '+(w.sorry.length>1?'اعتذروا':'اعتذر')+' النهارده</div>' : '')+'</div>'; }
+  var dw=w.nxt===1? 'بكرة' : w.nxt? 'يوم '+dl(w.d) : 'النهارده';   /* «تجهيز بكرة»: اليوم اتقفل والحجز لليوم الجاي */
+  return '<div class="wdnote"><div class="wdh">🗓️ مواعيد دكاترة '+(w.nxt===1?'بكرة ':'يوم ')+esc(dl(w.d))+'</div>'+
+    ((w.pend&&w.pend.length)? '<div class="wdp">⏳ '+nm(w.pend)+' لسه ما أكدوش حضورهم '+esc(dw)+' - تابعنا</div>' : '')+
+    ((w.sorry&&w.sorry.length)? '<div class="wds">🙏 '+nm(w.sorry)+' '+(w.sorry.length>1?'اعتذروا':'اعتذر')+' '+esc(dw)+'</div>' : '')+'</div>'; }
+function dayWord(){ var w=INFO&&INFO.wd; return (w&&w.nxt===1)? 'بكرة' : (w&&w.nxt)? 'يوم '+dl(w.d) : 'النهاردة'; }
 function whyText(d){
   var f=d&&d.from, t=d&&d.to;
   switch(d&&d.why){
@@ -612,7 +614,7 @@ function botDoctor(){
   var L=INFO.docs.filter(function(x){ return x.todayT || (x.days&&x.days.length); });
   if(L.length===1){ PICK.dr=String(L[0].id); draw(); botSay('الحجز عند <b>'+esc(L[0].name)+'</b>.'); return botNext(); }
   botSay('تحب تحجز عند أنهي دكتور؟');
-  botBtns(L.map(function(x){ return {t:'<b>'+esc(x.name)+'</b><small>'+esc(x.desc||x.spec||'')+(x.todayT?' - النهاردة '+tstart(x.todayT):'')+'</small>', v:String(x.id), say:x.name}; }),function(v){ PICK.dr=v; draw(); botNext(); });
+  botBtns(L.map(function(x){ return {t:'<b>'+esc(x.name)+'</b><small>'+esc(x.desc||x.spec||'')+(x.todayT?' - '+dayWord()+' '+tstart(x.todayT):'')+'</small>', v:String(x.id), say:x.name}; }),function(v){ PICK.dr=v; draw(); botNext(); });
 }
 function botPhone(){
   var setPh=function(ph){ var f=$('fP'); if(!f) return; f.value=ph; f.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1034,7 +1036,7 @@ function draw(){
     (botOn()? '<button type="button" class="botbtn" id="botGo"><img class="botrb" src="img/robot.webp" alt=""><b>عندك سؤال؟</b><small>اسأل المساعد عن الدكاترة ومواعيدهم أو حجزك</small></button>' : '');
   if(!INFO.docs.length){
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
-      wdNoteHtml()+'<p class="meta">مفيش دكاترة متاحين للحجز النهاردة. جرّب تاني بعد شوية'+
+      wdNoteHtml()+'<p class="meta">مفيش دكاترة متاحين للحجز '+dayWord()+'. جرّب تاني بعد شوية'+
       ((INFO.cl&&INFO.cl.phone)?' أو احجز بالتليفون <a href="tel:'+esc(INFO.cl.phone)+'" dir="ltr">'+esc(INFO.cl.phone)+'</a>':'')+'.</p></div>';
     return;
   }
@@ -1050,7 +1052,7 @@ function draw(){
     if(specs.length>1) h+='<div class="spwrap"><span class="spico">🩺</span><select id="spSel" class="spsel"><option value="">كل التخصصات ('+INFO.docs.length+')</option>'+specs.map(function(sp){ return '<option value="'+esc(sp)+'"'+(sf===sp?' selected':'')+'>'+esc(sp)+' ('+cnt[sp]+')</option>'; }).join('')+'</select></div>';
     if(INFO.drstyle==='table') h+=drTableHtml(ld);
     else h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
-      var tt=x.todayT? '<small class="tdy">النهاردة الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
+      var tt=x.todayT? '<small class="tdy">'+dayWord()+' الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
       return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+'</div>';
     }).join('')+'</div>';
     if(!ld.length) h+='<p class="meta" style="margin-top:8px">مفيش دكتور بالبحث ده.</p>';
