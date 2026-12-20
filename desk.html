@@ -133,6 +133,23 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
   <button data-v="set"><i>⚙</i>ضبط الأونلاين</button>
 </nav>
 <script>
+/* ===== الأسماء المركّبة (٢٠ ديسمبر): «أبو العطا» و«عبد الله» و«نور الدين»… اسم واحد في العدّ — وأبو/ابو وأ/إ/ا وة/ه وى/ي نفس الحاجة ===== */
+var NP_PRE=['عبد','ابو','ابي','ام','ذو','ذي','ال'], NP_SUF=['الدين','الله','الرب','الحق','المولي','الاسلام','العرب','النصر','الزمان','النبي','الرسول','الهدي','الزهراء','الايمان','العين','الضحي','النساء'], NP_ST=['الكل','الدار','البنات','الحسن','الاهل','ابوها'];
+function npN(w){ return String(w==null?'':w).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652\u0640]/g,'').toLowerCase(); }
+function npRaw(s){ var T=String(s==null?'':s).replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').split(' ').filter(function(w){ return w.length>=2; }), out=[];
+  for(var i=0;i<T.length;i++){ var w=T[i], n=npN(w), L=out[out.length-1];
+    if(L && L.open){ L.t+=' '+w; L.open=NP_PRE.indexOf(n)>=0; continue; }
+    if(L && NP_SUF.indexOf(n)>=0){ L.t+=' '+w; continue; }
+    if(n==='ست' && i+1<T.length && NP_ST.indexOf(npN(T[i+1]))>=0){ out.push({t:w+' '+T[i+1],open:false}); i++; continue; }
+    out.push({t:w, open:NP_PRE.indexOf(n)>=0}); }
+  return out; }
+function nameParts(s){ return npRaw(s).map(function(p){ return p.t; }); }
+function nameKey(s){ return nameParts(npN(s)).map(function(p){ return p.replace(/\s+/g,''); }).join(' '); }
+/* «محمد │ أبو العطا │ أحمد ← ٣ أسماء — ناقص اسم» */
+function namePvHtml(s,need,esc0){ var P=nameParts(s); if(!P.length) return ''; var e=esc0||function(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var ok=need? P.length===need : true, AR='٠١٢٣٤٥٦٧٨٩', n=String(P.length).replace(/\d/g,function(d){ return AR[d]; });
+  return '<span class="npv'+(ok?' ok':' bad')+'">'+P.map(e).join(' <i>│</i> ')+' ← <b>'+n+' '+(P.length>2&&P.length<11?'أسماء':'اسم')+(need? (P.length<need? ' — ناقص '+(need-P.length===1?'اسم':(need-P.length)+' أسماء')+' ❌' : P.length>need? ' — زيادة ❌' : ' ✅') : '')+'</b></span>'; }
+
 (function(){
 var S_DEFAULT='AKfycbyqgDqa0Tdst4q799z5PlBEiW480EIc_0LUOZxdqRvKyeZfH2enWQIdv2FaArH5ZKmilg';
 var qs=location.search.match(/[?&]s=([A-Za-z0-9_-]{20,})/), S=qs?qs[1]:(S_DEFAULT||localStorage.getItem('desks')||'');
@@ -239,7 +256,7 @@ function drawReq(){
   [].forEach.call(document.querySelectorAll('[data-edn]'),function(e){ e.oninput=function(){ maxFour(e); EDQ[e.getAttribute('data-edn')].name=e.value; }; });
   [].forEach.call(document.querySelectorAll('[data-eds]'),function(e){ e.onchange=function(){ EDQ[e.getAttribute('data-eds')].svc=e.value; }; });
   [].forEach.call(document.querySelectorAll('[data-edok]'),function(b){ b.onclick=function(){ var id=b.getAttribute('data-edok'), q=EDQ[id], nm=String(q.name||'').replace(/\s+/g,' ').trim();
-    if(nm.split(' ').length!==4){ toast('الاسم لازم يكون رباعي',1); return; } b.disabled=true;
+    if(nameParts(nm).length!==4){ toast('الاسم لازم يكون رباعي',1); return; } b.disabled=true;
     act({a:'deskobedit',id:id,name:nm,svc:q.svc},function(d){ if(d&&d.ok===0){ toast('ما اتعدّلش',1); b.disabled=false; return; } ST.req.forEach(function(x){ if(String(x.id)===id){ x.name=nm; x.svc=q.svc; } }); delete EDQ[id]; drawReq(); toast('اتعدّل ✓'); },function(){ b.disabled=false; }); }; });
   [].forEach.call(document.querySelectorAll('[data-no]'),function(b){ b.onclick=function(){ var m=prompt('سبب الرفض (هيظهر للعميل):','معلش، المواعيد اتملت — كلّمنا على رقم العيادة'); if(m===null) return; b.disabled=true; act({a:'deskob',id:b.getAttribute('data-no'),act:'no',msg:m},function(){ toast('اترفض'); }); }; });
 }
@@ -328,7 +345,7 @@ function drawNew(){
     if(!NB.dr){ toast(ERR.dr,1); return; } if(!NB.date){ toast('اختاري اليوم',1); return; }
     var own=(NB.hh.filter(function(m){ return m.own; })[0]||{}).name || '';
     var people=[], bad='';
-    NB.p.forEach(function(p,i){ var nm=p.name.replace(/\s+/g,' ').trim(); if(nm.split(' ').length!==4){ bad='اسم الشخص '+(i+1)+' لازم يكون رباعي'; return; }
+    NB.p.forEach(function(p,i){ var nm=p.name.replace(/\s+/g,' ').trim(); if(nameParts(nm).length!==4){ bad='اسم الشخص '+(i+1)+' لازم يكون رباعي'; return; }
       var o={name:nm, svc:p.svc}; if(p.rel==='self'){ }   /* صاحب الرقم المسجّل */
       else if(p.hh){ o.rel=p.rel||'other'; o.owner=own; if(o.rel==='other') o.relNote=p.relNote||''; }   /* فرد مسجّل: بصلته المحفوظة */
       else if(NB.alt){ }   /* رقم قومي / اسم بس: الشخص نفسه */
@@ -518,7 +535,8 @@ function schedPaper_(o){
   var BR=dark?'#141414':'#E4DFD2', PN=dark?'#242424':'#F7F3EA', INK=dark?'#f4f1e9':'#2b2b2b', SUB=dark?'#cfc8b8':'#5B5347', ICO=dark?'#F3CD33':'#B08A1E', HD=dark?'#F3CD33':'#2b2b2b', HT=dark?'#141414':'#F3CD33';
   var cell='border:2px solid '+Y+';border-radius:10px;background:'+PN, c=o.c||{}, n=o.rows.length;
   var big=n>12? 0.86 : 1;   /* دكاترة كتير: الخط بيصغر شوية عشان الصورة متطولش */
-  var fs=function(x){ return Math.round(x*big)+'px'; };
+  var fz=+o.fz||1; if(fz<0.8||fz>1.6) fz=1;
+  var fs=function(x){ return Math.round(x*big*fz)+'px'; };
   var t12=function(t){ var m=String(t||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return [t||'','']; var h=+m[1]; return [(h%12||12)+':'+m[2], h<12?'صباحًا':'مساءً']; };
   var sz=function(svg,px){ return String(svg).replace(/width="\d+"/,'width="'+px+'"').replace(/height="\d+"/,'height="'+px+'"'); };
   var G='display:grid;grid-template-columns:232px 1fr 132px;gap:6px';
@@ -590,7 +608,7 @@ function schedSheetHtml(nx){
   var t=(nx && ST.nd)? ST.nd : ST.today, dd=new Date(t+'T12:00:00'), c=ST.cl||{}, notes=(ST.schednotes&&ST.schednotes.length)? ST.schednotes : SCHED_NOTES_DEF;
   var rows=ST.docs.filter(function(d){ return nx? d.tmrT : d.todayT; }).map(function(d){ var tt=nx? d.tmrT : d.todayT; return {name:d.name,spec:d.spec||'',desc:d.desc||'',t1:String(tt).split('-')[0],sorry:nx? d.nst==='no' : !!d.sorry,sorryTxt:nx?'اعتذر':'اعتذر النهاردة'}; })   /* المعتذر يفضل في الجدول بس يتعلّم وينزل آخره */
     .sort(function(a,b){ return ((a.sorry?1:0)-(b.sorry?1:0)) || String(a.t1).localeCompare(String(b.t1)); });
-  return schedPaper_({dark:ST.schedtheme==='dark', c:c, url:bookUrl(), rows:rows, notes:notes, dateTxt:DAY_AR[dd.getDay()]+' الموافق '+dd.getDate()+'/'+(dd.getMonth()+1)+'/'+dd.getFullYear(), logo:$('logo').src,
+  return schedPaper_({dark:ST.schedtheme==='dark', fz:ST.schedfz||1, c:c, url:bookUrl(), rows:rows, notes:notes, dateTxt:DAY_AR[dd.getDay()]+' الموافق '+dd.getDate()+'/'+(dd.getMonth()+1)+'/'+dd.getFullYear(), logo:$('logo').src,
     spec:specSvg, clock:clockSvg, qr:qrSvg, esc:esc, font:'Ar,Tahoma'});
 }
 var IMGB=0;
