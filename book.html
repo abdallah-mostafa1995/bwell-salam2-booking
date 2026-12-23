@@ -228,7 +228,7 @@ function wdNoteHtml(){ var w=INFO&&INFO.wd; if(!w||!w.d) return '';
   var nm=function(L){ return L.map(function(x){ return '<b>'+esc(x)+'</b>'; }).join(' و'); };
   var dw=w.nxt===1? 'بكرة' : w.nxt? 'يوم '+dl(w.d) : 'النهارده';   /* «تجهيز بكرة»: اليوم اتقفل والحجز لليوم الجاي */
   return '<div class="wdnote"><div class="wdh">🗓️ مواعيد دكاترة '+(w.nxt===1?'بكرة ':'يوم ')+esc(dl(w.d))+'</div>'+
-    ((w.pend&&w.pend.length)? '<div class="wdp">⏳ '+nm(w.pend)+' لسه ما أكدوش حضورهم '+esc(dw)+' - تابعنا</div>' : '')+
+    ((w.pend&&w.pend.length)? '<div class="wdp">⏳ '+nm(w.pend)+(w.pend.length>1?' لسه ما أكدوش حضورهم ':' لسه ما أكدش حضوره ')+esc(dw)+' - تابعنا</div>' : '')+
     ((w.sorry&&w.sorry.length)? '<div class="wds">🙏 '+nm(w.sorry)+' '+(w.sorry.length>1?'اعتذروا':'اعتذر')+' '+esc(dw)+'</div>' : '')+'</div>'; }
 function dayWord(){ var w=INFO&&INFO.wd; return (w&&w.nxt===1)? 'بكرة' : (w&&w.nxt)? 'يوم '+dl(w.d) : 'النهاردة'; }
 function whyText(d){
@@ -422,7 +422,7 @@ function drTableHtml(ld){
       '<div class="drt-c"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
       '<div class="drt-d"><b style="text-decoration:line-through;text-decoration-thickness:2px">'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+'</div>'+
       '<div class="drt-t" style="background:#fdecea;color:#c0392b"><b style="font-size:16px">اعتذر</b></div></div>';   /* المعتذر: اسمه بخط عليه ومكان المعاد «اعتذر» */
-    if(x.pend){ var tp=x.pendT? t12(String(x.pendT).split('-')[0]) : null, PST='background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)';
+    if(x.pend && !x.todayT){ var tp=x.pendT? t12(String(x.pendT).split('-')[0]) : null, PST='background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)';
       return '<div class="drt-r drt-pend" data-dr="'+x.id+'" role="button" tabindex="0">'+
       '<div class="drt-c" style="'+PST+'"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
       '<div class="drt-d" style="'+PST+'"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<span class="drt-go" style="background:#fde68a;color:#92400e">⏳ في انتظار تأكيد حضور الدكتور</span><small style="color:#92400e">الحجز هيفتح أول ما يتأكد</small></div>'+
@@ -430,7 +430,7 @@ function drTableHtml(ld){
     var on=String(x.id)===String(PICK.dr), tt=x.todayT? t12(String(x.todayT).split('-')[0]) : null;
     return '<div class="drt-r'+(on?' on':'')+'" data-dr="'+x.id+'" role="button" tabindex="0">'+
       '<div class="drt-c"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
-      '<div class="drt-d"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+(x.cut?'<span class="drt-go" style="background:#eee;color:#6b6b6b">🔒 الحجز أونلاين خلص النهاردة</span>':on?'<span class="drt-ok">✔ اخترته</span>':'<span class="drt-go">دوس للحجز ‹</span>')+'</div>'+
+      '<div class="drt-d"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+(x.cut?'<span class="drt-go" style="background:#eee;color:#6b6b6b">🔒 الحجز أونلاين خلص النهاردة</span>':on?'<span class="drt-ok">✔ اخترته</span>':'<span class="drt-go">دوس للحجز ‹</span>')+(x.pend?'<small style="color:#b45309;font-weight:700">⏳ لسه ما أكدش حضوره</small>':'')+'</div>'+
       '<div class="drt-t">'+(tt? '<b>'+tt[0]+'</b><small>'+tt[1]+'</small>' : '<small>مواعيد<br>قادمة</small>')+'</div></div>'; }).join('')+'</div>'; }
 /* ===================== مساعد الحجز (أسئلة جاهزة / ذكاء اصطناعي) =====================
    المساعد بيملأ نفس بيانات الصفحة خطوة خطوة، والإرسال بيعدّي على نفس طريق الحجز بالظبط (نفس الشروط والتأكيد) */
@@ -1095,9 +1095,9 @@ function draw(){
     if(INFO.drstyle==='table') h+=drTableHtml(ld);
     else h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
       if(x.sorry) return '<div class="opt drsor" data-dr="'+x.id+'"><b style="text-decoration:line-through;opacity:.6">'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#c0392b">اعتذر</small></div>';
-      if(x.pend) return '<div class="opt drpend" data-dr="'+x.id+'" style="background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#92400e">⏳ في انتظار تأكيد حضور الدكتور</small></div>';
+      if(x.pend && !x.todayT) return '<div class="opt drpend" data-dr="'+x.id+'" style="background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#92400e">⏳ في انتظار تأكيد حضور الدكتور</small></div>';
       var tt=x.cut? '<small class="tdy" style="color:#6b6b6b">🔒 الحجز أونلاين خلص النهاردة</small>' : x.todayT? '<small class="tdy">'+dayWord()+' الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
-      return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+'</div>';
+      return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+(x.pend?'<small style="color:#b45309;font-weight:700">⏳ لسه ما أكدش حضوره</small>':'')+'</div>';
     }).join('')+'</div>';
     if(!ld.length) h+='<p class="meta" style="margin-top:8px">مفيش دكتور بالبحث ده.</p>';
   }
@@ -1164,7 +1164,7 @@ function draw(){
   var dq=$('drQ'); if(dq){ dq.oninput=function(){ PICK.q=this.value; var p=this.selectionStart; draw(); var n=$('drQ'); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }; }
   Q('[data-sp]',function(e){ e.onclick=function(){ PICK.spec=e.getAttribute('data-sp'); draw(); }; });
   var ss=$('spSel'); if(ss) ss.onchange=function(){ PICK.spec=ss.value; draw(); };
-  Q('[data-dr]',function(e){ e.onclick=function(){ var cx=drById(e.getAttribute('data-dr')); if(cx && cx.sorry){ sorryNote(cx); return; } if(cx && cx.pend){ pendNote(cx); return; } if(cx && cx.cut){ cutNote(cx); return; } PICK.dr=e.getAttribute('data-dr'); PICK.date=''; PICK.people.forEach(function(p){ p.svc=''; }); PICK._scroll=1; draw(); }; });
+  Q('[data-dr]',function(e){ e.onclick=function(){ var cx=drById(e.getAttribute('data-dr')); if(cx && cx.sorry){ sorryNote(cx); return; } if(cx && cx.pend && !cx.todayT){ pendNote(cx); return; } if(cx && cx.cut){ cutNote(cx); return; } PICK.dr=e.getAttribute('data-dr'); PICK.date=''; PICK.people.forEach(function(p){ p.svc=''; }); PICK._scroll=1; draw(); }; });
   Q('[data-dt]',function(e){ e.onclick=function(){ PICK.date=e.getAttribute('data-dt'); draw(); }; });
   if($('fGo')) $('fGo').onclick=send;
   if(PICK._scroll && $('bform')){ PICK._scroll=0; try{ $('bform').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){} }
@@ -1270,6 +1270,7 @@ function showSent(D, L, date, fail, late){
   $('main').innerHTML='<div class="done"><div class="ic">'+OM('sent_ic')+'</div><b>'+OM(late?'sent_late_t':'sent_t')+'</b><p>'+esc(D.name)+' - '+dl(date)+'</p>'+
     '<div class="sentl">'+L.map(function(x){ return '<div>👤 <b>'+esc(x.name)+'</b>'+(x.svc?' - '+esc(x.svc):'')+'</div>'; }).join('')+'</div>'+
     (fail?'<div class="note warn" style="margin:8px 0">⚠️ '+esc(fail.name)+' ما اتبعتش: '+esc(fail.why)+'</div>':'')+
+    (D && D.pend && (!D.pendD || D.pendD===date)? '<div class="note" style="margin:8px 0;color:#92400e;background:#fff7e6">⏳ الدكتور لسه ما أكدش حضوره — تابع حالة حجزك من هنا</div>' : '')+
     '<p class="meta">'+OM(late?'sent_late_p':'sent_p')+'</p>'+
     '<button class="btn out" id="again">حجز تاني</button></div>';
   $('again').onclick=function(){ PICK.people=[newPerson()]; draw(); };
@@ -1356,7 +1357,7 @@ function trCard(x){
   var lbl= st==='جديد'? OM(x.seen?'pend':'sending') : st==='اتأكد'? OM('st_ok') : st==='اترفض'? OM('st_no') : st==='اتلغى'? OM('st_cx') : esc(st);
   var head='<div class="tr"><div style="flex:1"><b>'+esc(x.name)+'</b><div class="meta">'+esc(x.drn||'')+(x.svc?' - '+esc(x.svc):'')+' - '+dl(x.date)+'</div>'+
     ((x.pid && !(INFO&&INFO.obonly))?'<div class="meta">'+OM('pid','',{'رقم الملف':x.pid})+'</div>':'')+
-    (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+'</div><span class="pill '+c+'">'+lbl+'</span></div>';
+    (x.msg?'<div style="font-size:14px">'+esc(x.msg)+'</div>':'')+(x.pend?'<div style="font-size:13.5px;color:#b45309;font-weight:700">⏳ الدكتور لسه ما أكدش حضوره — تابع من هنا</div>':'')+'</div><span class="pill '+c+'">'+lbl+'</span></div>';
   var SHQ=!!(INFO&&INFO.showq), SHR=!!(INFO&&INFO.showroom);   /* زرارين في «إدارة الأونلاين»: رقم الدور / رقم الغرفة يظهروا للمريض ولا لأ */
   if(INFO && INFO.obonly){   /* «أونلاين بس»: حالة الحجز ومعاد الدكتور — والدور والغرفة بس لو الزرار شغّال */
     if(st==='اتأكد' && SHQ && x.live){ head+=liveBox(x.live, x.num, x.sex); if(SHR && x.live.room) head+=roomBlock(x); return head; }
