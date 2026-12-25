@@ -106,6 +106,7 @@ nav b.n{position:absolute;top:4px;right:calc(50% - 22px);background:var(--bad);c
 .cfC{display:inline-flex;gap:6px;flex-wrap:wrap}.cfC button{font:inherit;font-weight:800;font-size:13.5px;border-radius:12px;padding:7px 12px;cursor:pointer;border:1px solid #d6cdb8;background:linear-gradient(#fff,#efe9dc);color:#5b4a2f;box-shadow:0 4px 0 #c9bfa8,0 6px 10px rgba(0,0,0,.12)}
 .cfC button.ok.on{background:linear-gradient(#34c172,#1a8a49);border-color:#157a3f;color:#fff;box-shadow:0 4px 0 #0f5e30}
 .cfC button.wt.on{background:linear-gradient(#ef5a50,#c42a20);border-color:#a8231a;color:#fff;box-shadow:0 4px 0 #861b14}
+.cfC button.rm.on{background:linear-gradient(#4b5563,#1f2937);border-color:#111827;color:#fff;box-shadow:0 4px 0 #030712}
 .cfC button.no.on{background:linear-gradient(#80868b,#5f6368);border-color:#4b4f53;color:#fff;box-shadow:0 4px 0 #3c4043}
 .cfnote{display:block;font-size:12px;color:#b45309;font-weight:700;margin-top:2px}
 </style>
@@ -475,24 +476,26 @@ function holiSetBind(){ var ED=ST.cal||'';
     hbusy(b); act({a:'deskset',kind:'emg',d:{date:ED,why:$('eWhy').value}},function(){ toast('🚨 المركز اتقفل يوم '+hDmy(ED)); }); }; }
   if($('hAdd')) $('hAdd').onclick=function(){ var f=$('hFrom').value, t=$('hTo').value||f; if(!f){ toast('اختاري «من»',1); return; }
     hbusy(this); act({a:'deskset',kind:'holiadd',d:{from:f,to:t,why:$('hWhy').value}},function(){ toast('🌴 الأجازة اتضافت ✓'); }); }; }
+function busy(b){ if(b){ b.disabled=true; b.style.opacity='.6'; } }   /* (٢٥ ديسمبر) كانت متعرّفة جوه dayGate بس — أزرار حجم/لون/ترتيب الجدول في الإعدادات كانت بتقع */
 function drawSet(){
   var n=ST.note||{};
   var h=holiSetHtml()+(false? '<div class="card"><h2>🔔 الإشعارات والمكتب مقفول</h2><p class="meta">فعّليها مرة واحدة على موبايلك، وأي طلب حجز جديد هيوصلك إشعار حتى لو المكتب مقفول.</p>'+
     (localStorage.getItem('fcmok')? '<div class="pill p-ok">✓ متفعّلة على الموبايل ده</div> <button class="btn sm out" id="fcmGo">تفعيل تاني</button>' : '<button class="btn ok wide" id="fcmGo">🔔 فعّلي الإشعارات على الموبايل ده</button>')+'</div>' : '')+'<div class="card"><h2>🌐 الحجز الأونلاين</h2><div class="sw"><b>الأونلاين '+(ST.on?'مفتوح':'مقفول')+'</b><label class="tg"><input type="checkbox" id="sOn"'+(ST.on?' checked':'')+'><span></span></label></div>'+
-    '<p class="meta">لو قفلتيه، صفحة الحجز تقول للعملاء إن الحجز مقفول، ويفضل مقفول لحد ما تفتحيه (من هنا أو من البرنامج).</p></div>';
+    '<p class="meta">لو قفلتيه، صفحة الحجز تقول للعملاء إن الحجز مقفول، ويفضل مقفول لحد ما تفتحيه (من هنا أو من البرنامج).</p>'+(ST.centre? '<div class="sw" style="border-top:1px dashed var(--line);padding-top:10px;margin-top:6px"><b>الدكتور اللي لسه ما أكدش حضوره: العميل يقدر يحجز عنده</b><label class="tg"><input type="checkbox" id="sWb"'+((ST.rules&&+ST.rules.waitbk)?' checked':'')+'><span></span></label></div><p class="meta">'+((ST.rules&&+ST.rules.waitbk)? 'مفتوح: بيتحجز عنده عادي ومكتوب للمرضى إنه لسه ما أكدش حضوره.' : 'مقفول: بيظهر في الجدول، ولو العميل داس عليه يطلعله إن حضور الدكتور لسه مش مؤكد ومايقدرش يحجز لحد ما يتأكد.')+'</p>' : '')+'</div>';
   h+='<div class="card"><h2>📣 رسالة للعملاء</h2><p class="meta">بتظهر في صفحة الحجز ومتابعة الحجز طول ما جهاز الاستقبال مقفول، وبتختفي لوحدها أول ما يفتح.</p>'+
 
     '<label class="l">الرسالة</label><input id="sTx" value="'+esc(n.text||'')+'" placeholder="مثلًا: الدكتور بيبدأ الساعة ٦">'+
     '<div class="row" style="margin-top:10px"><button class="btn grow" id="sNote">حفظ الرسالة</button><button class="btn ghost" id="sNoteX">مسح</button></div></div>';
   if(ST.closed) h+='<div class="card" style="background:#fff4e5"><b>🌙 اليوم اتقفل من البرنامج</b><p class="meta">صفحة الحجز مش بتعرض دكاترة النهاردة لحد ما اليوم يتفتح تاني.</p>'+reopenBtn()+'</div>';
   /* «📅 تجهيز بكرة»: بعد إنهاء اليوم — المؤكَّد يتحجز عنده من دلوقتي، والمعتذر يفضل في الصورة مكتوب «اعتذر» */
-  if((ST.closed || (ST.holiday && !ST.started)) && ST.nd){ var NT=ST.docs.filter(function(d){ return d.tmrT; }), ndc=ST.centre && (!ST.rules || +ST.rules.drconf), isT=ST.nd===addD(ST.today,1), ndn=isT? 'بكرة' : DAY_AR[new Date(ST.nd+'T12:00:00').getDay()];
+  if((ST.closed || (ST.holiday && !ST.started)) && ST.nd){ var NT=ST.docs.filter(function(d){ return d.tmrT || d.tmrOff; }), ndc=ST.centre && (!ST.rules || +ST.rules.drconf), isT=ST.nd===addD(ST.today,1), ndn=isT? 'بكرة' : DAY_AR[new Date(ST.nd+'T12:00:00').getDay()];
     h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">📅 تجهيز '+ndn+' <span class="meta">'+esc(dmy(ST.nd))+'</span></h2><button class="btn sm" id="sTmrImg">🖼 صورة جدول '+ndn+'</button></div>'+
-      '<p class="meta">'+'«✅ مؤكد» = الحجز عنده يفتح من دلوقتي. «⏳ لسه» = '+((ST.rules && ST.rules.waitbk===0)?'بيظهر في الجدول بس الحجز عنده مقفول لحد ما يتأكد. ':'بيتحجز عنده عادي ومكتوب للمرضى إنه لسه ما أكدش حضوره. ')+'المعتذر بيفضل في صورة الجدول ومكتوب «اعتذر». مع أول اليوم ده التأكيد بيبقى تأكيد النهاردة لوحده.</p>'+
+      '<p class="meta">'+'«✅ مؤكد» = الحجز عنده يفتح من دلوقتي. «⏳ لسه» = '+((ST.rules && ST.rules.waitbk===0)?'بيظهر في الجدول بس الحجز عنده مقفول لحد ما يتأكد. ':'بيتحجز عنده عادي ومكتوب للمرضى إنه لسه ما أكدش حضوره. ')+'المعتذر بيفضل في صورة الجدول ومكتوب «اعتذر». «🗑 شيل من اليوم» = اتحط غلط ومالوش معاد اليوم ده — بيختفي من الصورة وصفحة الحجز لليوم ده بس، وجدول الأسبوع زي ما هو. مع أول اليوم ده التأكيد بيبقى تأكيد النهاردة لوحده.</p>'+
       (NT.length? NT.map(function(d){ var st=d.nst||'wt';
+        if(d.tmrOff) return '<div class="sw" style="flex-wrap:wrap;opacity:.6"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="cfnote" style="color:#6b7280">🗑 اتشال من جدول '+ndn+' — مش هيظهر في الصورة ولا صفحة الحجز</span></span><span class="cfC"><button class="rm on" data-nrm="'+esc(d.id)+'|back">↩️ رجّعه لجدول '+ndn+'</button></span></div>';
         return '<div class="sw" style="flex-wrap:wrap"><span class="grow"><b>'+esc(d.name)+'</b><br><span class="meta">معاده '+hm(d.tmrT)+'</span>'+(st==='wt'?'<span class="cfnote">⏳ في انتظار تأكيد حضور الدكتور</span>':'')+'</span><span class="cfC">'+
           '<button class="ok'+(st==='ok'?' on':'')+'" data-nst="'+esc(d.id)+'|ok">✅ مؤكد</button><button class="wt'+(st==='wt'?' on':'')+'" data-nst="'+esc(d.id)+'|wt">⏳ لسه</button>'+
-          '<button class="no'+(st==='no'?' on':'')+'" data-nst="'+esc(d.id)+'|no">❌ معتذر</button></span></div>'; }).join('') : '<div class="empty">مفيش دكاترة في جدول اليوم ده</div>')+'</div>'; }
+          '<button class="no'+(st==='no'?' on':'')+'" data-nst="'+esc(d.id)+'|no">❌ معتذر</button><button class="rm" data-nrm="'+esc(d.id)+'|off" data-n="'+(+d.tmrN||0)+'">🗑 شيل من اليوم</button></span></div>'; }).join('') : '<div class="empty">مفيش دكاترة في جدول اليوم ده</div>')+'</div>'; }
   var dcf=ST.centre && (!ST.rules || +ST.rules.drconf), TD=ST.docs.filter(function(d){ return d.todayT || d.conf || d.sorry || d.arr; }), OT=ST.docs.filter(function(d){ return TD.indexOf(d)<0; });
   h+='<div class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">👨‍⚕️ دكاترة النهاردة</h2><button class="btn sm" id="sDayImg">🖼 صورة جدول اليوم</button><button class="btn sm" id="sQrImg" style="margin-inline-start:6px">🔳 صورة الباركود</button></div>'+
     '<div class="row" style="align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><b>🔠 حجم خط الجدول:</b><button class="btn sm" data-sfz="-1">➖</button><b style="min-width:48px;text-align:center">'+Math.round((+ST.schedfz||1)*100)+'%</b><button class="btn sm" data-sfz="1">➕</button>'+((+ST.schedfz||1)!==1?'<button class="btn sm" data-sfz="0">100%</button>':'')+'<b style="margin-inline-start:10px">↔️ الترتيب:</b><button class="btn sm'+(ST.schedord==='dr'?' ghost':'')+'" data-sord="">العيادة الأول</button><button class="btn sm'+(ST.schedord==='dr'?'':' ghost')+'" data-sord="dr">الطبيب الأول</button>'+
@@ -511,6 +514,7 @@ function drawSet(){
       '<button class="btn sm" style="margin-top:8px" data-wsave="'+esc(d.id)+'">حفظ جدول '+esc(d.name)+'</button></details>'; }).join('')+'</div>';
   h+='<div class="card"><div class="row"><span class="grow meta">تعديلات مستنية تتنقل للبرنامج: <b>'+ST.pending+'</b></span><button class="btn ghost sm" id="sOut">خروج</button></div></div>';
   $('v-set').innerHTML=h; try{ holiSetBind(); }catch(e){}
+  if($('sWb')) $('sWb').onchange=function(){ var on=this.checked; busy(this); act({a:'deskset',kind:'waitbk',d:{on:on?1:0}},function(){ if(ST.rules) ST.rules.waitbk=on?1:0; toast(on?'العميل يقدر يحجز عند اللي لسه ما أكدش ✓':'الحجز عند اللي لسه ما أكدش اتقفل ✓'); drawSet(); }); };   /* (٢٥ ديسمبر) */
   $('sOn').onchange=function(){ var on=this.checked; if(!on && !confirm('تقفلي الحجز الأونلاين؟')){ this.checked=true; return; } act({a:'deskset',kind:'online',d:{on:on?1:0}},function(){ toast(on?'الأونلاين اتفتح ✓':'الأونلاين اتقفل'); }); };
   $('sNote').onclick=function(){ act({a:'deskset',kind:'note',d:{at:'',text:$('sTx').value}},function(){ toast('الرسالة ظهرت للعملاء ✓'); }); };
   $('sNoteX').onclick=function(){ act({a:'deskset',kind:'note',d:{}},function(){ toast('الرسالة اتشالت'); }); };
@@ -530,7 +534,11 @@ function drawSet(){
   [].forEach.call(document.querySelectorAll('[data-sord]'),function(b){ b.onclick=function(){ var v=b.getAttribute('data-sord'); busy(this); act({a:'deskset',kind:'schedord',d:{ord:v}},function(){ ST.schedord=v; toast(v?'الترتيب: الطبيب الأول ✓':'الترتيب: العيادة الأول ✓'); drawSet(); }); }; });
   $('sDayImg').onclick=function(){ schedImg(); }; if($('sTmrImg')) $('sTmrImg').onclick=function(){ schedImg(1); };
   [].forEach.call(document.querySelectorAll('[data-nst]'),function(b){ b.onclick=function(){ var p=b.getAttribute('data-nst').split('|'), d=docOf(p[0]), st=p[1]==='wt'? '' : p[1];
-    b.disabled=true; act({a:'deskset',kind:'nconf',d:{date:ST.nd,dr:p[0],st:st}},function(){ if(d) d.nst=st||'wt'; toast('اتحفظ ✓'); if(typeof drawSet==='function') drawSet(); else b.disabled=false; }); }; }); if($('sQrImg')) $('sQrImg').onclick=qrImg; bindReopen();
+    b.disabled=true; act({a:'deskset',kind:'nconf',d:{date:ST.nd,dr:p[0],st:st}},function(){ if(d) d.nst=st||'wt'; toast('اتحفظ ✓'); if(typeof drawSet==='function') drawSet(); else b.disabled=false; }); }; });
+  [].forEach.call(document.querySelectorAll('[data-nrm]'),function(b){ b.onclick=function(){ var p=b.getAttribute('data-nrm').split('|'), d=docOf(p[0]), nm=d&&d.name||'', nb=+b.getAttribute('data-n')||0, ndn2=ST.nd===addD(ST.today,1)? 'بكرة' : DAY_AR[new Date(ST.nd+'T12:00:00').getDay()];   /* (٢٥ ديسمبر) */
+    if(p[1]==='off' && !confirm('«'+nm+'» مالوش معاد '+ndn2+'؟\nهيتشال من جدول '+ndn2+' بس (جدول الأسبوع زي ما هو)'+(nb?'\n\nعنده '+nb+' حاجز '+ndn2+' — حجوزاتهم مش هتتمسح، كلّميهم':''))) return;
+    b.disabled=true; act({a:'deskset',kind:'today',d:{dr:p[0],v:p[1]==='off'?'off':'',date:ST.nd}},function(){ if(d){ d.tmrOff=p[1]==='off'?1:0; } toast(p[1]==='off'? '🗑 '+nm+' اتشال من جدول '+ndn2 : '↩️ '+nm+' رجع لجدول '+ndn2); if(typeof drawSet==='function') drawSet(); },function(){ b.disabled=false; }); }; });
+  if($('sQrImg')) $('sQrImg').onclick=qrImg; bindReopen();
   $('sOut').onclick=function(){ if(confirm('تخرجي من المكتب على الموبايل ده؟')) logout(); };
 }
 /* صورة «جدول اليوم» — نفس تصميم جدول جهاز الاستقبال بالظبط، وبتتغير مع أي تعديل في دكاترة النهاردة */
@@ -593,10 +601,19 @@ function schedFitDom(root){ try{ [].forEach.call((root||document).querySelectorA
       var lo=Math.min(1,fz), hi=Math.max(1,fz); setK(fz); if(!over()) return;
       if(fz<1){ setK(fz); return; }
       for(var it=0;it<12;it++){ var mid=(lo+hi)/2; setK(mid); if(over()) hi=mid; else lo=mid; } setK(lo); }); }); }catch(e){} }
+/* (٢٥ ديسمبر) رمز 3D: نفس الرمز طبقات — ظل + سُمك غامق + وش بتدرّج + لمعة (بيترسم صح في الصورة المتنزّلة) */
+function ico3d_(svg,col,face){ try{ var m=String(svg).match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/); if(!m) return svg;
+  var vb=+((m[1].match(/viewBox="[\d.]+ [\d.]+ [\d.]+ ([\d.]+)"/)||[])[1]||48), k=vb/48, g=m[2], re=new RegExp(col.replace(/[#]/g,'#'),'gi'), hs=/stroke="/.test(m[1]);
+  if(face) g=g.replace(/<circle /,'<circle fill="'+face+'" ');
+  var sh=function(p){ var n=parseInt(col.slice(1),16), f=function(x){ return Math.max(0,Math.min(255,Math.round(p>0? x+(255-x)*p : x*(1+p)))); }; return '#'+((1<<24)+(f(n>>16)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1); };
+  var id='i3'+col.slice(1), L=function(c,dy,op){ return '<g transform="translate(0,'+(dy*k)+')"'+(op?' opacity="'+op+'"':'')+(hs?' stroke="'+c+'"':'')+'>'+g.replace(re,c)+'</g>'; };
+  var hl=g.replace(re,'#ffffff').replace(/stroke-width="([\d.]+)"/g,function(a,w){ return 'stroke-width="'+(w*0.35)+'"'; });
+  return '<svg'+m[1].replace(/\s*style="[^"]*"/,'')+' style="display:block;margin:0 auto;overflow:visible"><defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+(4*k)+'" x2="0" y2="'+(44*k)+'"><stop offset="0" stop-color="'+sh(.6)+'"/><stop offset=".45" stop-color="'+col+'"/><stop offset="1" stop-color="'+sh(-.2)+'"/></linearGradient></defs>'+
+    L('#000000',4.2,'.45')+L(sh(-.58),2.6)+L(sh(-.38),1.3)+L('url(#'+id+')',0)+'<g transform="translate(0,'+(-0.7*k)+')" opacity=".35"'+(hs?' stroke="#ffffff" stroke-width="0.8"':'')+'>'+hl+'</g></svg>'; }catch(e){ return svg; } }
 function schedPaper_(o){
   var dark=o.dark, Y='#F3CD33',Y2='#E6B800', QS=!(o.qrsec===false||o.qrsec===0), TQ=!!(o.url&&!QS);   /* (٢٤ ديسمبر) باركود واحد: لو «احجز دورك أونلاين» ظاهر يبقى هو، ولو مخفي يظهر اللي جنب العنوان */
   var BR=dark?'#141414':'#E4DFD2', PN=dark?'#242424':'#F7F3EA', INK=dark?'#f4f1e9':'#2b2b2b', SUB=dark?'#cfc8b8':'#5B5347', ICO=dark?'#F3CD33':'#B08A1E', HD=dark?'#F3CD33':'#2b2b2b', HT=dark?'#141414':'#F3CD33';
-  var cell='border:2px solid '+Y+';border-radius:10px;background:'+PN, c=o.c||{}, n=o.rows.length;
+  var YG='linear-gradient(180deg,#ffe98a,#F3CD33 50%,#ddb000)', cell='border:2px solid '+Y+';border-bottom:7px solid #9c7800;border-radius:10px;background:'+PN+';background-image:linear-gradient(180deg,'+(dark?'#3a3a3a,#262626 50%,#1a1a1a':'#ffffff,#f7f3ea 50%,#ebe3cf')+');text-shadow:'+(dark?'0 2px 0 #000':'0 1px 0 #fff'), c=o.c||{}, n=o.rows.length;   /* (٢٥ ديسمبر) شكل 3D */
   var big=n>12? 0.86 : 1;   /* دكاترة كتير: الخط بيصغر شوية عشان الصورة متطولش */
   var fz=+o.fz||1; if(fz<0.8||fz>1.6) fz=1;
   var fs=function(x){ return Math.round(x*big*fz)+'px'; };
@@ -610,12 +627,12 @@ function schedPaper_(o){
   var rowsH=n? o.rows.map(function(r){ var t=t12(r.t1), clinic=r.desc||r.spec||'', sub=(r.desc&&r.spec&&r.desc!==r.spec)? r.spec : '';
     var fd=r.sorry?';opacity:.45':'', pdB=r.pend?(dark?';background:#3a2a10;border-color:#f59e0b':';background:#fff3dc;border-color:#f59e0b'):'', oC=DRF?';order:2':'', oD=DRF?';order:1':'';
     return '<div style="'+G+';margin-bottom:6px">'+
-      '<div class="scell" style="'+cell+fd+oC+';display:flex;align-items:center;gap:8px;padding:6px 8px"><div style="flex:0 0 44px;display:flex;justify-content:center">'+sz(o.spec(clinic+' '+(r.spec||''),ICO),42)+'</div><b class="sfit" '+fb(16.5)+'line-height:1.35">'+o.esc(clinic)+'</b></div>'+
+      '<div class="scell" style="'+cell+fd+oC+';display:flex;align-items:center;gap:8px;padding:6px 8px"><div style="flex:0 0 44px;display:flex;justify-content:center">'+ico3d_(sz(o.spec(clinic+' '+(r.spec||''),ICO),42),ICO)+'</div><b class="sfit" '+fb(16.5)+'line-height:1.35">'+o.esc(clinic)+'</b></div>'+
       '<div class="scell" style="'+cell+fd+pdB+oD+';padding:6px 12px;display:flex;flex-direction:column;justify-content:center;text-align:center"><b class="sfit" '+fb(19)+'line-height:1.3">'+o.esc(r.name)+'</b>'+(sub?'<div class="sfit" '+fb(14.5)+'color:'+SUB+';line-height:1.35;margin-top:1px">'+o.esc(sub)+'</div>':'')+(r.pend?'<div class="sfit" '+fb(13.5)+'color:#b45309;font-weight:700;margin-top:2px">⏳ في انتظار تأكيد حضور الدكتور</div>':'')+'</div>'+
-      (r.sorry? '<div class="scell" style="'+cell+';order:3;background:#fdecea;border-color:#e6a1a1;display:flex;align-items:center;justify-content:center;padding:6px"><b class="sfit" '+fb(19)+'color:#c0392b">'+o.esc(r.sorryTxt||'اعتذر النهاردة')+'</b></div></div>' :
-      '<div class="scell" style="'+cell+';order:3;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px"><div style="text-align:center;line-height:1.15"><b class="sfit" '+fb(24)+'">'+o.esc(t[0])+'</b><div class="sfit" '+fb(15)+'font-weight:700;color:'+ICO+'">'+t[1]+'</div></div>'+sz(o.clock(ICO),34)+'</div></div>'); }).join('')
+      (r.sorry? '<div class="scell" style="'+cell+';order:3;background:#fdecea;border-color:#e6a1a1;text-shadow:none;display:flex;align-items:center;justify-content:center;padding:6px"><b class="sfit" '+fb(19)+'color:#c0392b">'+o.esc(r.sorryTxt||'اعتذر النهاردة')+'</b></div></div>' :
+      '<div class="scell" style="'+cell+';order:3;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px"><div style="text-align:center;line-height:1.15"><b class="sfit" '+fb(24)+'">'+o.esc(t[0])+'</b><div class="sfit" '+fb(15)+'font-weight:700;color:'+ICO+'">'+t[1]+'</div></div>'+'<span style="flex:0 0 auto;display:inline-flex;width:36px;height:36px">'+ico3d_(sz(o.clock(ICO),36),ICO,dark?'#2a2a2a':'#fffdf5')+'</span>'+'</div></div>'); }).join('')
     : '<div style="'+cell+';text-align:center;color:'+SUB+';padding:14px">مفيش دكاترة ليهم مواعيد اليوم ده</div>';
-  var notesH=o.notes.map(function(x){ return '<div style="background:'+Y+';color:#262423;border:2px solid '+Y2+';border-radius:10px;padding:7px;text-align:center;font-weight:700;margin-bottom:6px;font-size:'+Math.round(16*fz)+'px;line-height:1.45">'+o.esc(x)+'</div>'; }).join('');   /* الملاحظات بتكبر مع الجدول (٢١ ديسمبر) — خانتها بتطول معاها */
+  var notesH=o.notes.map(function(x){ return '<div style="background:'+Y+';background-image:'+YG+';color:#262423;border:2px solid '+Y2+';border-bottom:6px solid #9c7800;border-radius:10px;padding:7px;text-align:center;font-weight:700;margin-bottom:6px;font-size:'+Math.round(16*fz)+'px;line-height:1.45">'+o.esc(x)+'</div>'; }).join('');   /* الملاحظات بتكبر مع الجدول (٢١ ديسمبر) — خانتها بتطول معاها */
   var qrH= (o.url&&QS)? '<div style="'+cell+';border-radius:14px;padding:10px;display:flex;gap:14px;align-items:center;margin-top:2px"><div style="background:#fff;padding:6px;border-radius:8px">'+o.qr(o.url,124)+'</div>'+
     '<div style="flex:1;text-align:center"><div style="font-size:22px;font-weight:700">احجز دورك أونلاين</div><div style="font-size:15.5px;margin-top:2px">امسح الكود بكاميرا الموبايل وهتفتحلك صفحة الحجز</div><div style="color:'+SUB+';font-size:14.5px">وتابع دورك من موبايلك من غير ما تتصل</div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px">'+['افتح تطبيق جوجل واضغط الكاميرا','اختار صورة الجدول من صورك','اضغط على اللينك اللي هيظهر'].map(function(x,i){ return '<div style="background:'+(dark?'#1b1b1b':'#fff')+';border:1.5px solid '+Y+';border-radius:8px;padding:4px 6px;font-size:13px;line-height:1.35"><b style="color:'+ICO+'">'+(i+1)+'- </b>'+x+'</div>'; }).join('')+'</div>'+
@@ -625,10 +642,10 @@ function schedPaper_(o){
     (c.addr?'<div style="'+cell+';padding:8px;text-align:center;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">'+o.esc(c.addr)+'</div>':'')+
     '<div style="'+cell+';padding:8px;text-align:center"><div style="font-size:14px;color:'+SUB+'">للحجز والاستفسار</div><b style="font-size:21px" dir="ltr">'+o.esc(c.phone||'')+'</b></div></div>';
   return '<div id="schedPaper" data-fz="'+fz+'" style="font-family:'+o.font+';width:864px;box-sizing:border-box;direction:rtl;color:'+INK+';background:'+BR+';border:4px solid '+Y+';border-radius:20px;padding:14px;line-height:1.5">'+head+
-    '<div style="background:'+Y+';color:#262423;border:2px solid '+Y2+';border-radius:14px;padding:8px '+(TQ?'112px':'8px')+';text-align:center;margin-top:8px;position:relative;min-height:'+(TQ?'96px':'0')+';display:flex;flex-direction:column;justify-content:center">'+
+    '<div style="background:'+Y+';background-image:'+YG+';color:#262423;border:2px solid '+Y2+';border-bottom:7px solid #9c7800;border-radius:14px;padding:8px '+(TQ?'112px':'8px')+';text-align:center;margin-top:8px;position:relative;min-height:'+(TQ?'96px':'0')+';display:flex;flex-direction:column;justify-content:center">'+
       (TQ?'<div style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:#fff;padding:4px;border-radius:8px;line-height:0">'+o.qr(o.url,88)+'</div>':'')+
       '<div style="font-size:30px;font-weight:700;line-height:1.3">جدول '+o.esc(c.name||'العيادة')+'</div><div style="font-size:19px;font-weight:700">'+o.esc(o.dateTxt)+'</div></div>'+
-    '<div style="'+G+';margin:8px 0 6px">'+(DRF?['الطبيب','العيادة','الموعد']:['العيادة','الطبيب','الموعد']).map(function(x){ return '<div style="background:'+HD+';color:'+HT+';font-weight:700;text-align:center;border-radius:8px;padding:5px;font-size:18px">'+x+'</div>'; }).join('')+'</div>'+
+    '<div style="'+G+';margin:8px 0 6px">'+(DRF?['الطبيب','العيادة','الموعد']:['العيادة','الطبيب','الموعد']).map(function(x){ return '<div style="background:'+HD+';'+(dark?'background-image:'+YG+';':'')+'border-bottom:5px solid '+(dark?'#9c7800':'#000')+';color:'+HT+';font-weight:700;text-align:center;border-radius:8px;padding:5px;font-size:18px">'+x+'</div>'; }).join('')+'</div>'+
     rowsH+notesH+qrH+'<div style="text-align:center;color:'+SUB+';margin-top:6px;font-size:14px">'+o.esc(c.name||'العيادة')+' - في خدمتك دائمًا</div></div>';
 }
 /* صورة الباركود لوحدها — كارت شيك فيه بيانات المركز والباركود وطريقة تثبيت التطبيق، عشان تتبعت لوحدها */

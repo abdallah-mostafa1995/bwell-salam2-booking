@@ -94,6 +94,13 @@ input.big{width:100%;border:1.5px solid var(--yel);border-radius:14px;padding:12
 .drt-ok{display:inline-block;margin:5px auto 0;font-size:12px;font-weight:800;color:#fff;background:var(--ok);border-radius:99px;padding:1px 10px}
 .drt-t{align-items:center;text-align:center;line-height:1.2}.drt-t b{font-size:18px;color:#1f1f1f}.drt-t small{font-size:12.5px;font-weight:800;color:#B08A1E}
 .drt-r.on>div{border-color:var(--yel);background:#FFF6CF;box-shadow:0 0 0 1.5px var(--yel) inset,0 4px 12px rgba(230,184,0,.22)}
+/* (٢٥ ديسمبر) جدول 3D */
+.drt-h span{background:linear-gradient(180deg,#4a4a4a,#1f1f1f);border-bottom:4px solid #000;box-shadow:0 3px 6px rgba(0,0,0,.25)}
+.drt-r>div{background:linear-gradient(180deg,#fffef9,#fff8e2 55%,#f3e6bd);border-bottom-width:6px;border-bottom-color:#c9a227;box-shadow:0 5px 9px rgba(140,110,20,.22)}
+.drt-r.drt-sor .drt-t{background:linear-gradient(180deg,#fdecea,#f8d4d0)!important;border-bottom-color:#d98c86}
+.drt-r:active{transform:translateY(4px)}.drt-r:active>div{border-bottom-width:2px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.drt-t b{text-shadow:0 1px 0 #fff}
+.drt-go{background:linear-gradient(180deg,#fff7d6,#ffe98a);box-shadow:0 2px 0 #d4b24a}
 .botbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 12px;border:0;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#2b2b2b,#4a4232);color:#fff;font-family:inherit;text-align:right;cursor:pointer;box-shadow:0 6px 16px rgba(40,30,0,.25)}
 .botbtn span{font-size:26px}.botbtn b{font-size:16.5px}.botbtn small{margin-inline-start:auto;color:var(--yel);font-size:12.5px;font-weight:700}
 .botov{position:fixed;inset:0;z-index:10040;background:rgba(28,22,6,0);transition:background .3s}.botov.show{background:rgba(28,22,6,.5)}
@@ -414,22 +421,31 @@ function cutNote(x,ic,body,ttl){ var ph=(INFO&&INFO.cl&&INFO.cl.phone)||'', old=
     '<div style="font-size:15px;line-height:1.8;color:#444">'+(body||('الحجز الأونلاين معاه خلص النهاردة.<br>تقدر تسجّل في العيادة مباشرة'+(ph?' أو تتصل بينا على<br><a href="tel:'+esc(ph)+'" dir="ltr" style="font-weight:800;font-size:17px;color:#9a7a12">'+esc(ph)+'</a>':'')))+' 💛</div>'+
     '<button type="button" id="cutX" style="margin-top:14px;background:#F3CD33;border:0;border-radius:12px;padding:10px 26px;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">تمام</button></div>';
   document.body.appendChild(o); o.onclick=function(ev){ if(ev.target===o || ev.target.id==='cutX') o.remove(); }; }
+/* (٢٥ ديسمبر) رمز 3D: نفس الرمز طبقات — ظل + سُمك غامق + وش بتدرّج + لمعة (بيترسم صح في الصورة المتنزّلة) */
+function ico3d_(svg,col,face){ try{ var m=String(svg).match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/); if(!m) return svg;
+  var vb=+((m[1].match(/viewBox="[\d.]+ [\d.]+ [\d.]+ ([\d.]+)"/)||[])[1]||48), k=vb/48, g=m[2], re=new RegExp(col.replace(/[#]/g,'#'),'gi'), hs=/stroke="/.test(m[1]);
+  if(face) g=g.replace(/<circle /,'<circle fill="'+face+'" ');
+  var sh=function(p){ var n=parseInt(col.slice(1),16), f=function(x){ return Math.max(0,Math.min(255,Math.round(p>0? x+(255-x)*p : x*(1+p)))); }; return '#'+((1<<24)+(f(n>>16)<<16)+(f(n>>8&255)<<8)+f(n&255)).toString(16).slice(1); };
+  var id='i3'+col.slice(1), L=function(c,dy,op){ return '<g transform="translate(0,'+(dy*k)+')"'+(op?' opacity="'+op+'"':'')+(hs?' stroke="'+c+'"':'')+'>'+g.replace(re,c)+'</g>'; };
+  var hl=g.replace(re,'#ffffff').replace(/stroke-width="([\d.]+)"/g,function(a,w){ return 'stroke-width="'+(w*0.35)+'"'; });
+  return '<svg'+m[1].replace(/\s*style="[^"]*"/,'')+' style="display:block;margin:0 auto;overflow:visible"><defs><linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="'+(4*k)+'" x2="0" y2="'+(44*k)+'"><stop offset="0" stop-color="'+sh(.6)+'"/><stop offset=".45" stop-color="'+col+'"/><stop offset="1" stop-color="'+sh(-.2)+'"/></linearGradient></defs>'+
+    L('#000000',4.2,'.45')+L(sh(-.58),2.6)+L(sh(-.38),1.3)+L('url(#'+id+')',0)+'<g transform="translate(0,'+(-0.7*k)+')" opacity=".35"'+(hs?' stroke="#ffffff" stroke-width="0.8"':'')+'>'+hl+'</g></svg>'; }catch(e){ return svg; } }
 function drTableHtml(ld){
   if(!ld.length) return '';
   var t12=function(t){ var m=String(t||'').match(/^(\d{1,2}):(\d{2})/); if(!m) return ['',''];  var hh=+m[1]; return [(hh%12||12)+':'+m[2], hh<12?'صباحًا':'مساءً']; };
   return '<div class="drt"><div class="drt-h"><span>العيادة</span><span>الطبيب</span><span>الموعد</span></div>'+ld.map(function(x){
     if(x.sorry) return '<div class="drt-r drt-sor" data-dr="'+x.id+'" role="button" tabindex="0" style="opacity:.75">'+
-      '<div class="drt-c"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
+      '<div class="drt-c"><i>'+ico3d_(specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E'),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
       '<div class="drt-d"><b style="text-decoration:line-through;text-decoration-thickness:2px">'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+'</div>'+
       '<div class="drt-t" style="background:#fdecea;color:#c0392b"><b style="font-size:16px">اعتذر</b></div></div>';   /* المعتذر: اسمه بخط عليه ومكان المعاد «اعتذر» */
     if(x.pend && !x.todayT){ var tp=x.pendT? t12(String(x.pendT).split('-')[0]) : null, PST='background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)';
       return '<div class="drt-r drt-pend" data-dr="'+x.id+'" role="button" tabindex="0">'+
-      '<div class="drt-c" style="'+PST+'"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
+      '<div class="drt-c" style="'+PST+'"><i>'+ico3d_(specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E'),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
       '<div class="drt-d" style="'+PST+'"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<span class="drt-go" style="background:#fde68a;color:#92400e">⏳ في انتظار تأكيد حضور الدكتور</span><small style="color:#92400e">الحجز هيفتح أول ما يتأكد</small></div>'+
       '<div class="drt-t" style="'+PST+'">'+(tp? '<b>'+tp[0]+'</b><small>'+tp[1]+'</small>' : '')+'</div></div>'; }
     var on=String(x.id)===String(PICK.dr), tt=x.todayT? t12(String(x.todayT).split('-')[0]) : null;
     return '<div class="drt-r'+(on?' on':'')+'" data-dr="'+x.id+'" role="button" tabindex="0">'+
-      '<div class="drt-c"><i>'+specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
+      '<div class="drt-c"><i>'+ico3d_(specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E'),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
       '<div class="drt-d"><b>'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+(x.cut?'<span class="drt-go" style="background:#eee;color:#6b6b6b">🔒 الحجز أونلاين خلص النهاردة</span>':on?'<span class="drt-ok">✔ اخترته</span>':'<span class="drt-go">دوس للحجز ‹</span>')+(x.pend?'<small style="color:#b45309;font-weight:700">⏳ لسه ما أكدش حضوره</small>':'')+'</div>'+
       '<div class="drt-t">'+(tt? '<b>'+tt[0]+'</b><small>'+tt[1]+'</small>' : '<small>مواعيد<br>قادمة</small>')+'</div></div>'; }).join('')+'</div>'; }
 /* ===================== مساعد الحجز (أسئلة جاهزة / ذكاء اصطناعي) =====================
