@@ -240,6 +240,7 @@ function whyText(d){
     case 'oldday': return 'حجز النهاردة لسه ما اتفتحش — العيادة بتفتحه مع بداية اليوم.';
     case 'notstarted': return 'العيادة لسه ما فتحتش النهاردة — الحجز الأونلاين بيفتح مع بداية العمل.';
     case 'closed': return 'العيادة قفلت شغل النهاردة.';
+    case 'holi': return 'اليوم ده أجازة — الحجز الأونلاين مقفول.';
     case 'sorry': return 'الطبيب اعتذر عن باقي النهاردة.';
     case 'drcut': return 'معاد الدكتور قرّب — الحجز الأونلاين معاه خلص النهاردة. تقدر تسجّل في العيادة مباشرة'+((INFO&&INFO.cl&&INFO.cl.phone)?' أو تتصل بينا على '+INFO.cl.phone:'')+' 💛';
     case 'early': return 'الحجز الأونلاين بيفتح الساعة '+hm(f)+'.';
@@ -309,6 +310,7 @@ function infoApply(d,first){
   $('hN').textContent=cl.name||'احجز ميعادك'; $('hS').textContent=(cl.phone?'تليفون العيادة '+cl.phone:'')+(cl.addr?' - '+cl.addr:'');
   document.title='احجز — '+(cl.name||'');
   if(!d.on){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>الحجز الأونلاين مقفول دلوقتي</b>'+(cl.phone?'<p class="meta">احجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+'</div>'; return; }
+  if(!d.open && d.holi){ $('main').innerHTML=holiCard(d.holi); return; }   /* (٢٥ ديسمبر) أجازة / قفل طارئ */
   if(!d.open){ $('main').innerHTML='<div class="done"><div class="ic">🕘</div><b>'+esc(whyText(d))+'</b>'+
     (cl.phone?'<p class="meta">تقدر تحجز بالتليفون: <a href="tel:'+esc(cl.phone)+'" dir="ltr">'+esc(cl.phone)+'</a></p>':'')+
     '<p class="meta" style="margin-top:6px">ولو عندك حجز قبل كده، تابعه من فوق 👆</p></div>'; return; }
@@ -1074,9 +1076,20 @@ function loadHH(){ var ph=curPhone(); if(ph.length!==11){ return; } if(PICK.phhP
   call({a:'obhh',phone:ph},function(d){ if(curPhone()!==ph) return; PICK.phh=(d&&d.ok&&d.members)||[]; PICK.phhPhone=ph; PICK.autoPick=''; PICK.ownerName=''; PICK.ownerPick=''; PICK.ownerConf=0; PICK.fatherName=''; PICK.ext=[]; PICK.ownerNoName=0; PICK.wasNew=0; PICK.savedOk=0;
     PICK.osex=(d&&(d.osex==='m'||d.osex==='f'))? d.osex : ''; famFather(); PICK.people=[newPerson()]; draw();
     if(!PICK.osex && !SIMPLE()){ SX={}; sxOpen('g'); } else if($('sxOv')) sxClose(); }); }
+/* (٢٥ ديسمبر) يوم الأجازة (الأسبوعية / عيد / قفل طارئ): كارت واضح — والحجز مقفول */
+function holiCard(h){ if(!h) return ''; var back='<div style="background:#fff8e1;border:1px solid #f3dc87;border-radius:14px;padding:10px;font-weight:700;margin:10px 0">📅 الحجز بيرجع يوم '+esc(dl(h.back))+'</div>', ph=(INFO.cl&&INFO.cl.phone)||'';
+  if(h.k==='emg') return '<div class="na"><div class="ic">🙏</div><b>المركز مقفول '+(h.d===INFO.today||!INFO.today?'النهارده':'يوم '+esc(dl(h.d)))+' لظرف طارئ</b><div style="font-size:16px;margin:6px 0">'+esc(dl(h.d))+' — نعتذر جدًا عن الإزعاج</div>'+back+
+    '<p class="meta">لو كنت حاجز، تابع حجزك من «تابع حالة حجزك» فوق 👆</p>'+(ph?'<p class="meta">ممكن تكلّمنا على <a href="tel:'+esc(ph)+'" dir="ltr">'+esc(ph)+'</a>.</p>':'')+'</div>';
+  if(h.k==='h') return '<div class="na"><div class="ic">🌴</div><b>'+esc(h.why||'أجازة')+' 🎉</b><div style="font-size:16px;margin:6px 0">'+(h.from===h.to? esc(dl(h.from)) : 'من '+esc(dl(h.from))+' لحد '+esc(dl(h.to)))+'</div>'+
+    '<div style="font-size:28px;letter-spacing:6px;margin:6px 0">🌙✨🎈</div><div style="font-size:17px;font-weight:700;color:#1E7B45;margin:4px 0">كل سنة وانتم طيبين 🤍</div>'+back+'<p class="meta">الحجز الأونلاين مقفول طول أيام الأجازة.</p></div>';
+  return '<div class="na"><div class="ic">🌴</div><b>النهارده أجازة 🏖️</b><div style="font-size:16px;margin:6px 0">'+esc(dl(h.d))+' — أجازة المركز الأسبوعية</div>'+
+    '<div style="font-size:28px;letter-spacing:6px;margin:6px 0">☀️🥥🍹</div>'+back+'<p class="meta">الحجز الأونلاين مقفول النهارده. يومكم سعيد 🌞</p></div>'; }
+function holiStrip(h){ if(!h) return ''; return '<div class="note" style="background:#eef6ff;border-color:#b6d4f5">'+(h.k==='emg'? '🙏 المركز مقفول النهارده لظرف طارئ' : h.k==='h'? '🌴 '+esc(h.why||'أجازة')+(h.from===h.to?'':' — لحد '+esc(dl(h.to))) : '🌴 النهارده أجازة')+' — تقدر تحجز للأيام الجاية.</div>'; }
 function draw(){
   var D=doc(), h=ntc(INFO.notice)+(INFO.note?'<div class="note">'+esc(INFO.note)+'</div>':'')+'<h2>احجز ميعادك</h2>'+
     (botOn()? '<button type="button" class="botbtn" id="botGo"><img class="botrb" src="img/robot.webp" alt=""><b>عندك سؤال؟</b><small>اسأل المساعد عن الدكاترة ومواعيدهم أو حجزك</small></button>' : '');
+  if(!INFO.docs.filter(function(x){ return !x.sorry; }).length && INFO.holi){ $('main').innerHTML=holiCard(INFO.holi); return; }   /* (٢٥ ديسمبر) أجازة */
+  if(INFO.holi) h=holiStrip(INFO.holi)+h;
   if(!INFO.docs.filter(function(x){ return !x.sorry; }).length){   /* كلهم معتذرين = مفيش حجز */
     $('main').innerHTML='<div class="na"><div class="ic">🕘</div><b>الحجز غير متاح حاليًا</b>'+
       wdNoteHtml()+'<p class="meta">مفيش دكاترة متاحين للحجز '+dayWord()+'. جرّب تاني بعد شوية'+
