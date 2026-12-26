@@ -415,7 +415,7 @@ function clockSvgD(col){ col=col||'#F3CD33';
 
 /* «قفل الحجز عند كل دكتور في معاده»: الدكتور موجود النهارده، بس الحجز أونلاين معاه خلص */
 function drById(id){ var L=(INFO&&INFO.docs)||[]; for(var i=0;i<L.length;i++) if(String(L[i].id)===String(id)) return L[i]; return null; }
-function sorryNote(x){ var ph=(INFO&&INFO.cl&&INFO.cl.phone)||''; cutNote(x,'🙏','<b>'+esc(x.name)+'</b> اعتذر '+(INFO&&INFO.wd&&INFO.wd.nxt?'بكرة':'النهاردة')+'.<br>اختار دكتور تاني'+(ph?' أو اتصل بينا على<br><a href="tel:'+esc(ph)+'" dir="ltr" style="font-weight:800;font-size:17px;color:#9a7a12">'+esc(ph)+'</a>':''),'الدكتور اعتذر'); }
+function sorryNote(x){ var ph=(INFO&&INFO.cl&&INFO.cl.phone)||''; cutNote(x,'🙏','<b>'+esc(x.name)+'</b> اعتذر '+(INFO&&INFO.wd&&INFO.wd.nxt?'بكرة':'النهاردة')+'.'+(x.smsg?'<br><b style="color:#c0392b">'+esc(x.smsg)+'</b>':'')+'<br>اختار دكتور تاني'+(ph?' أو اتصل بينا على<br><a href="tel:'+esc(ph)+'" dir="ltr" style="font-weight:800;font-size:17px;color:#9a7a12">'+esc(ph)+'</a>':''),'الدكتور اعتذر'); }
 function pendNote(x){ var ph=(INFO&&INFO.cl&&INFO.cl.phone)||''; cutNote(x,'⏳','<b>'+esc(x.name)+'</b> في جدول '+(INFO&&INFO.wd&&INFO.wd.nxt?'بكرة':'النهاردة')+'، ولسه في انتظار تأكيد حضور الدكتور.<br>الحجز عنده هيفتح أول ما يتأكد — جرّب تاني بعد شوية'+(ph?' أو اتصل بينا على<br><a href="tel:'+esc(ph)+'" dir="ltr" style="font-weight:800;font-size:17px;color:#9a7a12">'+esc(ph)+'</a>':''),'في انتظار تأكيد حضور الدكتور'); }
 function cutNote(x,ic,body,ttl){ var ph=(INFO&&INFO.cl&&INFO.cl.phone)||'', old=document.getElementById('cutOv'); if(old) old.remove();
   var o=document.createElement('div'); o.id='cutOv'; o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:18px';
@@ -439,7 +439,7 @@ function drTableHtml(ld){
   return '<div class="drt"><div class="drt-h"><span>العيادة</span><span>الطبيب</span><span>الموعد</span></div>'+ld.map(function(x){
     if(x.sorry) return '<div class="drt-r drt-sor" data-dr="'+x.id+'" role="button" tabindex="0" style="opacity:.75">'+
       '<div class="drt-c"><i>'+ico3d_(specSvgD((x.desc||'')+' '+(x.spec||''),'#B08A1E'),'#B08A1E')+'</i><b>'+esc(x.desc||x.spec||'')+'</b></div>'+
-      '<div class="drt-d"><b style="text-decoration:line-through;text-decoration-thickness:2px">'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+'</div>'+
+      '<div class="drt-d"><b style="text-decoration:line-through;text-decoration-thickness:2px">'+esc(x.name)+'</b>'+(x.desc&&x.spec&&x.desc!==x.spec?'<small>'+esc(x.spec)+'</small>':'')+(x.smsg?'<small style="color:#c0392b;font-weight:700;opacity:1">'+esc(x.smsg)+'</small>':'')+'</div>'+
       '<div class="drt-t" style="background:#fdecea;color:#c0392b"><b style="font-size:16px">اعتذر</b></div></div>';   /* المعتذر: اسمه بخط عليه ومكان المعاد «اعتذر» */
     if(x.pend && !x.todayT){ var tp=x.pendT? t12(String(x.pendT).split('-')[0]) : null, PST='background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)';
       return '<div class="drt-r drt-pend" data-dr="'+x.id+'" role="button" tabindex="0">'+
@@ -1124,7 +1124,7 @@ function draw(){
     if(specs.length>1) h+='<div class="spwrap"><span class="spico">🩺</span><select id="spSel" class="spsel"><option value="">كل التخصصات ('+INFO.docs.length+')</option>'+specs.map(function(sp){ return '<option value="'+esc(sp)+'"'+(sf===sp?' selected':'')+'>'+esc(sp)+' ('+cnt[sp]+')</option>'; }).join('')+'</select></div>';
     if(INFO.drstyle==='table') h+=drTableHtml(ld);
     else h+='<div class="opts" style="margin-top:8px">'+ld.map(function(x){
-      if(x.sorry) return '<div class="opt drsor" data-dr="'+x.id+'"><b style="text-decoration:line-through;opacity:.6">'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#c0392b">اعتذر</small></div>';
+      if(x.sorry) return '<div class="opt drsor" data-dr="'+x.id+'"><b style="text-decoration:line-through;opacity:.6">'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#c0392b">اعتذر</small>'+(x.smsg?'<small style="color:#c0392b">'+esc(x.smsg)+'</small>':'')+'</div>';
       if(x.pend && !x.todayT) return '<div class="opt drpend" data-dr="'+x.id+'" style="background:repeating-linear-gradient(45deg,#fff8e6 0 8px,#fff2d6 8px 16px)"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+'<small class="tdy" style="color:#92400e">⏳ في انتظار تأكيد حضور الدكتور</small></div>';
       var tt=x.cut? '<small class="tdy" style="color:#6b6b6b">🔒 الحجز أونلاين خلص النهاردة</small>' : x.todayT? '<small class="tdy">'+dayWord()+' الساعة '+tstart(x.todayT)+'</small>' : '<small class="meta">مواعيد قادمة</small>';
       return '<div class="opt'+(String(x.id)===String(PICK.dr)?' on':'')+'" data-dr="'+x.id+'"><b>'+esc(x.name)+'</b>'+(x.spec?'<small>'+esc(x.spec)+'</small>':'')+tt+(x.pend?'<small style="color:#b45309;font-weight:700">⏳ لسه ما أكدش حضوره</small>':'')+'</div>';
@@ -1393,7 +1393,7 @@ function trCard(x){
     if(st==='اتأكد' && SHQ && x.live){ head+=liveBox(x.live, x.num, x.sex); if(SHR && x.live.room) head+=roomBlock(x); return head; }
     if(st==='اتأكد' && SHR && x.live && x.live.room) head+=roomBlock(x);
     if(st==='اتأكد'){ var sc=x.live? tstart(x.live.sched) : '';
-      head+= (x.live && x.live.sorry)? '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',x.sex)+'</div>'
+      head+= (x.live && x.live.sorry)? '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',x.sex)+(x.live.smsg?'<br><b>'+esc(x.live.smsg)+'</b>':'')+'</div>'
         : (sc? '<div class="note" style="margin:0 0 10px">'+OM('dr_sched',x.sex,{'المعاد':sc})+'</div>' : ''); }
     return head; }
   if(st==='اتأكد' && x.live) head+= SHQ? liveBox(x.live, x.num, x.sex) : liveMini(x.live, x.sex);
@@ -1406,11 +1406,11 @@ function arrLine(v, sex){ var sc=tstart(v.sched);
   return v.left? OM('dr_left',sex) : v.arr? OM('dr_arr',sex,{'الساعة':hm(v.arr)}) : sc? OM('dr_wait_t',sex,{'المعاد':sc}) : OM('dr_wait',sex); }
 /* من غير رقم الدور: الدكتور وصل ولا لأ بس */
 function liveMini(v, sex){
-  if(v.sorry) return '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',sex)+'</div>';
+  if(v.sorry) return '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',sex)+(v.smsg?'<br><b>'+esc(v.smsg)+'</b>':'')+'</div>';
   return '<div class="note" style="margin:0 0 10px">'+arrLine(v,sex)+'</div>'; }
 function liveBox(v, num, sex){
   var rows=[], arrTxt, q=v.q, m=v.qm||{}, big='';
-  if(v.sorry){ return '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',sex)+'</div>'; }
+  if(v.sorry){ return '<div class="note" style="margin:0 0 10px">'+OM('dr_sorry',sex)+(v.smsg?'<br><b>'+esc(v.smsg)+'</b>':'')+'</div>'; }
   arrTxt=arrLine(v,sex);
   var schT=tstart(v.sched)||'';
   var ahead=function(h,a,s){ var t=h+a;
