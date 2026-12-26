@@ -301,7 +301,7 @@ if(!EXEC){ $('main').innerHTML='<div class="done"><div class="ic">🔗</div><b>�
 var VID=''; try{ VID=localStorage.getItem('rvid')||''; }catch(e){}
 if(!/^[a-z0-9]{6,24}$/.test(VID)){ VID=(Date.now().toString(36)+Math.random().toString(36).slice(2,10)).replace(/[^a-z0-9]/g,'').slice(0,20); try{ localStorage.setItem('rvid',VID); }catch(e){} }
 function vping(){ if(document.hidden) return; call({a:'vping',vid:VID},function(){}); }
-vping(); setInterval(vping,10000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) vping(); });
+setTimeout(vping,3000);   /* (٢٦ ديسمبر) نبضة واحدة بس بعد ما الصفحة تفتح (عدد زوار اليوم) — النبض المتكرر اتلغى عشان كان بيقفل الشيت ويأخّر الحجز وقت الزحمة */
 var INFO_PEND=null;
 function typing(){ var a=document.activeElement; return !!(a && $('main') && $('main').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 var LIVEINFO=autoRefresh({ every:60000,
