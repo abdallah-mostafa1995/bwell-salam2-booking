@@ -768,7 +768,8 @@ function apply(d){
     var fresh=0; d.req.forEach(function(r){ if(!SEEN[r.id]){ SEEN[r.id]=1; if(!FIRST) fresh++; } });
     var first=FIRST; ST=d; DAY=d.day; if(fresh && !d.pc) notify(fresh); FIRST=false; setTimeout(function(){ try{ remCheck(first? 2 : 0); }catch(e){} },800);
     if(V==='new' && $('nPh')) { var n=d.req.length; $('nreq').textContent=n; $('nreq').classList.toggle('hide',!n); return; }   /* ما نمسحش الفورم وهي بتكتب */
-    show();
+    if(editBusy()){ PENDSHOW=1; return; }   /* (٢٦ ديسمبر) السكرتيرة بتعدّل معاد/خانة — التحديث التلقائي مايقفلش اللي بتعمله */
+    PENDSHOW=0; show();
 }
 $('rf').onclick=function(){ load(1); };
 document.addEventListener('click',function(e){ if(e.target && e.target.id==='fcmGo') fcmEnable(); });
@@ -787,6 +788,34 @@ show(); if(TOK) load(); loop();
 var DP=null; window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); DP=e; $('install').classList.remove('hide'); });
 $('install').onclick=function(){ if(!DP) return; DP.prompt(); DP.userChoice.then(function(){ $('install').classList.add('hide'); DP=null; }); };
 if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+})();
+
+/* (٢٦ ديسمبر) (١) التحديث التلقائي (كل ١٠ ثواني) كان بيرسم الشاشة من جديد فنافذة الوقت تقفل وهي بتختار — دلوقتي بيستنى لحد ما تخلص
+   (٢) خانة الوقت بقت واضحة: الساعة + الدقيقة + صباحًا/مساءً */
+var PENDSHOW=0, EDIT_AT=0;
+function editBusy(){ var a=document.activeElement; if(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.id!=='nPh') return true; return EDIT_AT && Date.now()-EDIT_AT<90000; }
+document.addEventListener('change',function(e){ if(e.target && /^(INPUT|SELECT)$/.test(e.target.tagName)) EDIT_AT=Date.now(); },true);
+document.addEventListener('input',function(e){ if(e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) EDIT_AT=Date.now(); },true);
+document.addEventListener('click',function(e){ var b=e.target && e.target.closest && e.target.closest('button'); if(b){ EDIT_AT=0; if(PENDSHOW) setTimeout(function(){ if(PENDSHOW && !editBusy()){ PENDSHOW=0; try{ show(); }catch(x){} } },1500); } },true);
+setInterval(function(){ if(PENDSHOW && !editBusy()){ PENDSHOW=0; try{ show(); }catch(x){} } },3000);
+(function(){
+  function opt(v,t,sel){ return '<option value="'+v+'"'+(sel?' selected':'')+'>'+t+'</option>'; }
+  function wire(i){ if(i.__tm) return; i.__tm=1; var m=/^(\d\d):(\d\d)/.exec(i.value||''), H=m? +m[1] : -1, M=m? +m[2] : -1;
+    var h12=H<0? '' : String(H%12||12), ap=H<0? '' : (H<12?'am':'pm'), mins=[]; for(var k=0;k<60;k+=5) mins.push(k); if(M>=0 && mins.indexOf(M)<0){ mins.push(M); mins.sort(function(a,b){return a-b;}); }
+    var w=document.createElement('span'); w.className='tmw'; w.style.cssText='display:inline-flex;gap:4px;align-items:center;direction:rtl';
+    var st='font-size:16px;padding:6px 4px;border:1px solid #cbbf9f;border-radius:8px;background:#fff';
+    var hs='<select class="tmh" style="'+st+'">'+opt('','الساعة',h12==='')+[12,1,2,3,4,5,6,7,8,9,10,11].map(function(h){ return opt(String(h),String(h),String(h)===h12); }).join('')+'</select>';
+    var ms='<select class="tmm" style="'+st+'">'+opt('','الدقيقة',M<0)+mins.map(function(k){ var t=(k<10?'0':'')+k; return opt(t,t,k===M); }).join('')+'</select>';
+    var as='<select class="tma" style="'+st+'">'+opt('','ص / م',ap==='')+opt('am','صباحًا',ap==='am')+opt('pm','مساءً',ap==='pm')+'</select>';
+    w.innerHTML=hs+'<b>:</b>'+ms+as; i.style.display='none'; i.parentNode.insertBefore(w,i.nextSibling);
+    var sync=function(){ var h=w.querySelector('.tmh').value, mm=w.querySelector('.tmm').value, a=w.querySelector('.tma').value;
+      if(h && !mm){ w.querySelector('.tmm').value='00'; mm='00'; } if(h && !a){ a=(+h>=7 && +h<=11)? 'am' : 'pm'; w.querySelector('.tma').value=a; }
+      if(!h){ i.value=''; } else { var hh=(+h)%12+(a==='pm'?12:0); i.value=(hh<10?'0':'')+hh+':'+mm; }
+      i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true})); };
+    [].forEach.call(w.querySelectorAll('select'),function(x){ x.onchange=sync; }); }
+  function scan(){ [].forEach.call(document.querySelectorAll('input[type=time]'),wire); }
+  var go=function(){ scan(); try{ new MutationObserver(function(R){ for(var j=0;j<R.length;j++) if(R[j].addedNodes.length){ scan(); return; } }).observe(document.body,{childList:true,subtree:true}); }catch(e){} };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded',go);
 })();
 </script>
 </body>
